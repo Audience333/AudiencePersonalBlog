@@ -1,7 +1,15 @@
 - class_name: 友情链接
-  class_desc: 开往 · 友链接龙
+  class_desc: 朋友们的博客
   link_list:
     - name: Travelling to next world
       link: https://www.travellings.cn/go.html
       avatar: https://www.travellings.cn/favicon.ico
       descr: 开往 · 友链接龙，随机前往下一个世界
+    - name: qmin's Blog
+      link: https://qmin.top/
+      avatar: https://qmin.top/favicon.ico
+      descr: qmin's Blog
+    - name: InfBlog
+      link: https://infnitescope.site
+      avatar: https://infnitescope.site/favicon.ico
+      descr: Infinite
