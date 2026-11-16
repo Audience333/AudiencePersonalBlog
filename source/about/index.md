@@ -19,7 +19,3 @@ date: 2026-09-17
 - GitHub：[Audience333](https://github.com/Audience333)
 - Bilibili：[观众](https://space.bilibili.com/2058896001)
 - Email：[1742777946@qq.com](mailto:1742777946@qq.com)
-
-## 友情链接
-
-- [Travelling to next world](https://www.travellings.cn/go.html) —— 开往 · 友链接龙，随机前往下一个世界

@@ -11,9 +11,8 @@ nav:
 menu:
   首页: / || fas fa-home
   归档: /archives/ || fas fa-archive
-  分类: /categories/ || fas fa-folder-open
-  标签: /tags/ || fas fa-tags
   资源库: /resource/ || fas fa-box-open
+  友链: /link/ || fas fa-link
   关于: /about/ || fas fa-user
 
 # 社交链接：图标 || 链接 || 说明 || 颜色
@@ -71,3 +70,30 @@ post_copyright:
   author_href: https://github.com/Audience333
   license: CC BY-NC-SA 4.0
   license_url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+# 明暗模式：关闭切换，固定浅色
+darkmode:
+  enable: false
+  button: false
+  autoChangeMode: false
+
+# 站内搜索（配合 hexo-generator-searchdb）
+search:
+  use: local_search
+  placeholder: 搜索
+
+# 字数统计 / 阅读时长（配合 hexo-wordcount）
+wordcount:
+  enable: true
+  post_wordcount: true
+  min2read: true
+  total_wordcount: true
+
+# 评论：Waline（访客昵称+邮箱、免审核；后端部署后生效）
+comments:
+  use: Waline
+  text: true
+  lazyload: false
+waline:
+  serverURL: https://comment.audience.ink
+  pageview: false

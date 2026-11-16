@@ -102,3 +102,29 @@ theme: butterfly
 ## Docs: https://hexo.io/docs/one-command-deployment
 deploy:
   type: ''
+
+# RSS Feed (hexo-generator-feed)
+feed:
+  enable: true
+  type:
+    - atom
+    - rss2
+  path:
+    - atom.xml
+    - rss2.xml
+  limit: 20
+  content: true
+  order_by: -date
+
+# Sitemap (hexo-generator-sitemap)
+sitemap:
+  path:
+    - sitemap.xml
+
+# 本地搜索索引 (hexo-generator-searchdb)
+search:
+  path: search.xml
+  field: post
+  content: true
+  format: html
+  limit: 10000
