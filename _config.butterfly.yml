@@ -97,3 +97,7 @@ comments:
 waline:
   serverURL: https://comment.audience.ink
   pageview: false
+  option:
+    requiredMeta:
+      - nick
+      - mail
