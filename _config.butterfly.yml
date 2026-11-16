@@ -1,0 +1,73 @@
+# 主题配置覆盖（Hexo 会将其深度合并到主题默认配置之上）
+# 详见：https://butterfly.js.org/posts/21cfbf15/
+
+# 顶部导航
+nav:
+  logo:
+  display_title: true
+  display_post_title: true
+  fixed: false
+
+menu:
+  首页: / || fas fa-home
+  归档: /archives/ || fas fa-archive
+  分类: /categories/ || fas fa-folder-open
+  标签: /tags/ || fas fa-tags
+  资源库: /resource/ || fas fa-box-open
+  关于: /about/ || fas fa-user
+
+# 社交链接：图标 || 链接 || 说明 || 颜色
+social:
+  fab fa-github: https://github.com/Audience333 || GitHub || '#24292e'
+  fab fa-bilibili: https://space.bilibili.com/2058896001 || Bilibili || '#fb7299'
+  fas fa-envelope: mailto:1742777946@qq.com || Email || '#4a7dbe'
+
+favicon: /img/favicon.svg
+
+avatar:
+  img: /img/avatar.jpg
+  effect: false
+
+# 首页大标题下方的副标题
+subtitle:
+  enable: true
+  effect: false
+  sub:
+    - 慢慢写，认真做。
+
+# 首页文章摘要方式：优先展示 description
+index_post_content:
+  method: 1
+  length: 500
+
+footer:
+  owner:
+    enable: true
+    since: 2026
+  copyright:
+    enable: true
+    version: true
+
+# 侧边栏
+aside:
+  enable: true
+  hide: false
+  position: right
+  card_author:
+    enable: true
+    description: 一个记录作品、想法与学习过程的个人网站。
+    button:
+      enable: true
+      icon: fab fa-github
+      text: GitHub
+      link: https://github.com/Audience333
+  card_announcement:
+    enable: true
+    content: 慢慢写，认真做。
+
+# 文章版权信息（保留默认协议，补充作者主页）
+post_copyright:
+  enable: true
+  author_href: https://github.com/Audience333
+  license: CC BY-NC-SA 4.0
+  license_url: https://creativecommons.org/licenses/by-nc-sa/4.0/
