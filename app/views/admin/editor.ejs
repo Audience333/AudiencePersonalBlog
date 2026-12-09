@@ -1,0 +1,177 @@
+<%
+  var p = post || {};
+  var tagText = post && post.tags ? post.tags.map(function (t) { return t.name; }).join(', ') : '';
+  var extraText = post && post.extra && Object.keys(post.extra).length ? JSON.stringify(post.extra, null, 2) : '';
+  var publishedValue = post ? helpers.datetimeLocal(post.published_at || post.created_at) : helpers.datetimeLocal(new Date().toISOString());
+  var statusValue = post ? post.status : 'draft';
+%>
+<%- include('partials/head') %>
+
+<div class="editor-head">
+  <div class="editor-head-main">
+    <a class="back-link" href="/admin/posts">← 返回文章</a>
+    <h1><%= post ? '编辑文章' : '新建文章' %></h1>
+    <p class="save-state" id="save-state" role="status"><%= ok || (post ? '所有更改已保存' : '尚未保存') %></p>
+  </div>
+  <div class="editor-actions">
+    <% if (post) { %><a class="button" href="/admin/posts/<%= post.id %>/preview" target="_blank" rel="noopener">打开预览</a><% } %>
+    <button type="submit" form="editor-form" name="status" value="draft" class="button">保存草稿</button>
+    <button type="submit" form="editor-form" name="status" value="published" class="button-primary"><%= post && post.status === 'published' ? '更新线上' : '发布' %></button>
+  </div>
+</div>
+
+<% if (err) { %><p class="flash flash-err" role="alert"><%= err %></p><% } %>
+
+<form id="editor-form" class="editor-layout" method="post" action="<%= post ? '/admin/posts/' + post.id : '/admin/posts' %>"
+  data-post-id="<%= post ? post.id : '' %>" data-csrf="<%= csrf %>" data-dirty="false">
+  <input type="hidden" name="_csrf" value="<%= csrf %>" />
+
+  <div class="editor-writing">
+    <div class="editor-toolbar">
+      <div class="editor-tabs" role="tablist" aria-label="编辑与预览">
+        <button type="button" role="tab" aria-selected="true" data-editor-tab="write">写作</button>
+        <button type="button" role="tab" aria-selected="false" data-editor-tab="preview">预览</button>
+      </div>
+      <div class="editor-tools">
+        <button type="button" class="button button-ghost" id="open-import">导入 Markdown</button>
+        <span class="editor-hint">Ctrl / ⌘ + S 保存草稿</span>
+      </div>
+    </div>
+    <div class="editor-panes">
+      <label class="sr-only" for="f-body">Markdown 正文</label>
+      <textarea id="f-body" name="body" class="editor-textarea" spellcheck="false" placeholder="从这里开始写作，支持 Markdown…"><%= p.body || '' %></textarea>
+      <div id="preview" class="preview-pane" role="tabpanel" aria-label="预览" hidden></div>
+    </div>
+  </div>
+
+  <aside class="editor-side" aria-label="文章设置">
+    <section class="panel">
+      <h2 class="panel-title">发布设置</h2>
+      <div class="field">
+        <label for="f-title">标题</label>
+        <input id="f-title" type="text" name="title" required maxlength="200" value="<%= p.title || '' %>" />
+      </div>
+      <div class="field">
+        <label for="f-slug">Slug</label>
+        <% if (post) { %>
+        <input id="f-slug" type="text" value="<%= p.slug %>" readonly />
+        <p class="field-help">已发布地址保持不变；重命名需要单独迁移。</p>
+        <% } else { %>
+        <input id="f-slug" type="text" name="slug" required pattern="[a-z0-9][a-z0-9-]*" placeholder="my-new-post" value="<%= p.slug || '' %>" />
+        <p class="field-help">小写字母、数字和连字符。</p>
+        <% } %>
+      </div>
+      <div class="field">
+        <label for="f-summary">摘要</label>
+        <textarea id="f-summary" name="summary" rows="3" maxlength="500" placeholder="留空则自动截取正文"><%= p.summary || '' %></textarea>
+      </div>
+      <div class="field">
+        <label for="f-published">发布时间</label>
+        <input id="f-published" type="datetime-local" name="published_at" value="<%= publishedValue %>" />
+      </div>
+      <div class="field">
+        <label for="f-status">状态</label>
+        <select id="f-status" name="status">
+          <option value="draft" <%= statusValue === 'draft' ? 'selected' : '' %>>草稿（不公开）</option>
+          <option value="published" <%= statusValue === 'published' ? 'selected' : '' %>>已发布</option>
+          <option value="scheduled" <%= statusValue === 'scheduled' ? 'selected' : '' %>>定时</option>
+        </select>
+      </div>
+      <div class="check-row">
+        <label><input type="checkbox" name="featured" value="1" <%= p.featured ? 'checked' : '' %> /> 首页精选</label>
+        <label><input type="checkbox" name="allow_comments" value="1" <%= p.allow_comments !== false ? 'checked' : '' %> /> 允许评论</label>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title">内容信息</h2>
+      <div class="field">
+        <label for="f-category">栏目</label>
+        <input id="f-category" type="text" name="category" list="category-list" value="<%= p.category_name || '' %>" placeholder="文章 / 作品" />
+        <datalist id="category-list">
+          <% categories.forEach(function (c) { %><option value="<%= c.name %>"></option><% }) %>
+        </datalist>
+      </div>
+      <div class="field">
+        <label for="f-tags">标签</label>
+        <input id="f-tags" type="text" name="tags" value="<%= tagText %>" placeholder="用逗号分隔" />
+      </div>
+      <div class="field">
+        <label for="f-archive">永久编号</label>
+        <input id="f-archive" type="text" name="archive_id" value="<%= p.archive_id || '' %>" placeholder="X-004（可选）" />
+      </div>
+      <div class="field">
+        <label for="f-cover">封面</label>
+        <input id="f-cover" type="text" name="cover" value="<%= p.cover || '' %>" placeholder="/img/uploads/…" />
+        <p class="field-help"><a href="/admin/media" target="_blank" rel="noopener">打开媒体库</a> 复制图片地址。</p>
+      </div>
+      <details class="advanced">
+        <summary>作品与扩展元数据</summary>
+        <div class="field">
+          <label for="f-extra">扩展字段（JSON）</label>
+          <textarea id="f-extra" name="extra" rows="6" spellcheck="false" placeholder='{"stack":["Hexo"],"demo":"https://…"}'><%= extraText %></textarea>
+          <p class="field-help">支持 stack、demo、repo、status 等作品字段；留空表示无。</p>
+        </div>
+      </details>
+    </section>
+
+    <% if (post && revisions && revisions.length) { %>
+    <section class="panel">
+      <h2 class="panel-title">版本记录</h2>
+      <ul class="revision-list">
+        <% revisions.slice(0, 8).forEach(function (r) { %>
+        <li><b>#<%= r.revision %></b><span><%= helpers.formatDate(r.created_at, 'datetime') %></span></li>
+        <% }) %>
+      </ul>
+    </section>
+    <% } %>
+  </aside>
+</form>
+
+<% if (post) { %>
+<section class="panel danger-zone">
+  <h2 class="panel-title">更多操作</h2>
+  <div class="danger-actions">
+    <% if (post.status !== 'trashed') { %>
+    <form method="post" action="/admin/posts/<%= post.id %>/delete" data-confirm="移入回收站后可以恢复，确认继续？">
+      <input type="hidden" name="_csrf" value="<%= csrf %>" />
+      <button type="submit" class="button">移入回收站</button>
+    </form>
+    <% } else { %>
+    <form method="post" action="/admin/posts/<%= post.id %>/status">
+      <input type="hidden" name="_csrf" value="<%= csrf %>" />
+      <input type="hidden" name="status" value="draft" />
+      <button type="submit" class="button">恢复为草稿</button>
+    </form>
+    <form method="post" action="/admin/posts/<%= post.id %>/delete" data-confirm="永久删除后无法恢复，确认继续？">
+      <input type="hidden" name="_csrf" value="<%= csrf %>" />
+      <input type="hidden" name="permanent" value="1" />
+      <button type="submit" class="button button-danger">永久删除</button>
+    </form>
+    <% } %>
+    <a class="button button-ghost" href="/admin/posts/<%= post.id %>/export">导出 Markdown</a>
+  </div>
+</section>
+<% } %>
+
+<dialog id="import-dialog" class="dialog" <%= importOpen ? 'data-auto-open' : '' %> aria-labelledby="import-title">
+  <div class="dialog-head">
+    <h2 id="import-title">导入 Markdown</h2>
+    <button type="button" class="dialog-close" data-close-dialog aria-label="关闭">×</button>
+  </div>
+  <div class="dialog-body">
+    <p class="muted">导入只会填入编辑器，不会保存或发布。支持单文件 .md / .markdown，UTF-8，最大 2 MiB。</p>
+    <div class="field">
+      <label for="import-file">选择文件</label>
+      <input id="import-file" type="file" accept=".md,.markdown,text/markdown" />
+    </div>
+    <p class="form-error" id="import-error" role="alert" hidden></p>
+    <div id="import-result" class="import-result" hidden></div>
+  </div>
+  <div class="dialog-actions">
+    <button type="button" class="button" data-close-dialog>取消</button>
+    <button type="button" class="button-primary" id="import-parse">解析并填入编辑器</button>
+  </div>
+</dialog>
+
+<%- include('partials/foot') %>

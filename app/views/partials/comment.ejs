@@ -1,0 +1,21 @@
+<%
+  var depth = typeof commentDepth === 'number' ? commentDepth : 0;
+%>
+<li class="comment" id="comment-<%= comment.id %>" data-depth="<%= Math.min(depth, 3) %>">
+  <div class="comment-head">
+    <span class="comment-avatar" aria-hidden="true"><%= String(comment.nick || '?').trim().charAt(0).toUpperCase() %></span>
+    <b class="comment-nick"><%= comment.nick %></b>
+    <time datetime="<%= comment.created_at %>"><%= helpers.formatDate(comment.created_at, 'datetime') %></time>
+  </div>
+  <div class="comment-body"><%= comment.body %></div>
+  <div class="comment-actions">
+    <button type="button" class="comment-reply" data-reply-to="<%= comment.id %>" data-reply-nick="<%= comment.nick %>">回复</button>
+  </div>
+  <% if (comment.children && comment.children.length) { %>
+  <ul class="comment-children">
+    <% comment.children.forEach(function (child) { %>
+      <%- include('comment', { comment: child, commentDepth: depth + 1 }) %>
+    <% }) %>
+  </ul>
+  <% } %>
+</li>

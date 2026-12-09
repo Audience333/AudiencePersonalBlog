@@ -1,0 +1,6 @@
+<% if (typeof ok !== 'undefined' && ok) { %>
+<div class="flash flash-ok" role="status" data-flash="ok"><%= ok %></div>
+<% } %>
+<% if (typeof err !== 'undefined' && err) { %>
+<div class="flash flash-err" role="alert" data-flash="err"><%= err %></div>
+<% } %>

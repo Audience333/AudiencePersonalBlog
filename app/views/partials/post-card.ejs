@@ -1,0 +1,12 @@
+<article class="post-card">
+  <span class="post-no">A-<%= String(post.archive_id || post.id).replace(/^A-/, '').padStart(3, '0') %></span>
+  <div class="post-card-main">
+    <h3 class="post-card-title"><a href="<%= post.href %>"><%= post.title %></a></h3>
+    <% if (post.summary) { %><p class="post-card-summary"><%= post.summary %></p><% } %>
+    <p class="post-card-meta">
+      <time datetime="<%= post.published_at %>"><%= helpers.formatDate(post.published_at) %></time>
+      <% if (post.category_name) { %><span aria-hidden="true">·</span><a href="/categories/<%= encodeURIComponent(post.category_slug) %>/"><%= post.category_name %></a><% } %>
+      <% if (post.tags.length) { %><span aria-hidden="true">·</span><span><%= post.tags.map(function (t) { return '#' + t.name; }).join(' ') %></span><% } %>
+    </p>
+  </div>
+</article>

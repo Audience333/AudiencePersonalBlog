@@ -1,0 +1,64 @@
+<%- include('partials/head') %>
+
+<div class="page-head">
+  <div><h1>联系方式</h1><p class="muted">显示在首页侧栏，保存后立即生效。</p></div>
+</div>
+
+<section class="panel">
+  <h2 class="panel-title">新增联系方式</h2>
+  <form class="inline-form-row" method="post" action="/admin/contacts">
+    <input type="hidden" name="_csrf" value="<%= csrf %>" />
+    <div class="field"><label for="c-name">名称</label><input id="c-name" type="text" name="name" required maxlength="60" placeholder="GitHub" /></div>
+    <div class="field"><label for="c-handle">账号</label><input id="c-handle" type="text" name="handle" maxlength="120" placeholder="@Audience333" /></div>
+    <div class="field"><label for="c-url">链接</label><input id="c-url" type="text" name="url" required placeholder="https://… 或 mailto:…" /></div>
+    <div class="field"><label for="c-icon">图标</label>
+      <select id="c-icon" name="icon"><option value="github">GitHub</option><option value="bilibili">哔哩哔哩</option><option value="mail">Email</option></select>
+    </div>
+    <button class="button-primary" type="submit">添加</button>
+  </form>
+</section>
+
+<% if (!contacts.length) { %>
+<div class="panel empty-state"><p>还没有联系方式。</p></div>
+<% } else { %>
+<div class="table-wrap panel">
+  <table class="table">
+    <thead><tr><th>名称</th><th>账号</th><th>链接</th><th>图标</th><th>操作</th></tr></thead>
+    <tbody>
+      <% contacts.forEach(function (c) { %>
+      <tr>
+        <td><b><%= c.name %></b></td>
+        <td><%= c.handle %></td>
+        <td class="truncate"><%= c.url %></td>
+        <td><%= c.icon %></td>
+        <td class="row-actions">
+          <details class="inline-details">
+            <summary>编辑</summary>
+            <form class="stack-form" method="post" action="/admin/contacts/<%= c.id %>">
+              <input type="hidden" name="_csrf" value="<%= csrf %>" />
+              <div class="field"><label for="c-<%= c.id %>-name">名称</label><input id="c-<%= c.id %>-name" type="text" name="name" value="<%= c.name %>" required /></div>
+              <div class="field"><label for="c-<%= c.id %>-handle">账号</label><input id="c-<%= c.id %>-handle" type="text" name="handle" value="<%= c.handle %>" /></div>
+              <div class="field"><label for="c-<%= c.id %>-url">链接</label><input id="c-<%= c.id %>-url" type="text" name="url" value="<%= c.url %>" required /></div>
+              <div class="field"><label for="c-<%= c.id %>-icon">图标</label>
+                <select id="c-<%= c.id %>-icon" name="icon">
+                  <option value="github" <%= c.icon === 'github' ? 'selected' : '' %>>GitHub</option>
+                  <option value="bilibili" <%= c.icon === 'bilibili' ? 'selected' : '' %>>哔哩哔哩</option>
+                  <option value="mail" <%= c.icon === 'mail' ? 'selected' : '' %>>Email</option>
+                </select>
+              </div>
+              <button class="button-primary button-small" type="submit">保存</button>
+            </form>
+          </details>
+          <form method="post" action="/admin/contacts/<%= c.id %>/delete" data-confirm="删除这条联系方式？">
+            <input type="hidden" name="_csrf" value="<%= csrf %>" />
+            <button class="link-button danger" type="submit">删除</button>
+          </form>
+        </td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<% } %>
+
+<%- include('partials/foot') %>

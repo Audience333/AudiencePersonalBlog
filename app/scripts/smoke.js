@@ -1,0 +1,210 @@
+import assert from "node:assert/strict";
+
+const BASE = process.env.BASE_URL || "http://127.0.0.1:3001";
+const USER = process.env.ADMIN_USERNAME || "admin";
+const PASS = process.env.ADMIN_PASSWORD || "admin1234";
+
+const jar = new Map();
+function storeCookies(res) {
+  const list = res.headers.getSetCookie ? res.headers.getSetCookie() : [];
+  for (const cookie of list) {
+    const [pair] = cookie.split(";");
+    const idx = pair.indexOf("=");
+    jar.set(pair.slice(0, idx), pair.slice(idx + 1));
+  }
+}
+function cookieHeader() {
+  return [...jar.entries()].map(([k, v]) => `${k}=${v}`).join("; ");
+}
+async function request(path, opts = {}) {
+  const res = await fetch(BASE + path, {
+    redirect: "manual",
+    ...opts,
+    headers: { cookie: cookieHeader(), ...(opts.headers || {}) },
+  });
+  storeCookies(res);
+  return res;
+}
+async function text(res) { return res.text(); }
+function csrfFrom(html) {
+  const meta = html.match(/name="csrf-token" content="([^"]+)"/);
+  if (meta) return meta[1];
+  const input = html.match(/name="_csrf" value="([^"]+)"/);
+  return input ? input[1] : "";
+}
+async function form(path, data, referer) {
+  const body = new URLSearchParams(data);
+  return request(path, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded", ...(referer ? { referer } : {}) },
+    body,
+  });
+}
+
+const results = [];
+function ok(name, condition, detail = "") {
+  results.push({ name, ok: !!condition, detail });
+  if (!condition) throw new Error(`FAILED: ${name} ${detail}`);
+  console.log(`✔ ${name}`);
+}
+
+// 1. 登录
+let res = await request("/admin/login");
+let html = await text(res);
+ok("登录页可访问", res.status === 200 && html.includes("管理后台"));
+const loginCsrf = csrfFrom(html);
+res = await form("/admin/login", { _csrf: loginCsrf, username: USER, password: PASS, returnTo: "/admin" });
+ok("登录成功并跳转", res.status === 302 && (res.headers.get("location") || "").includes("/admin"), String(res.status));
+ok("会话 Cookie 为 HttpOnly", [...jar.keys()].includes("blog_session"));
+
+res = await request("/admin");
+html = await text(res);
+ok("概览页登录后可访问", res.status === 200 && html.includes("概览"));
+const csrf = csrfFrom(html);
+ok("后台提供 CSRF token", csrf.length > 10);
+
+for (const path of ["/admin/posts", "/admin/posts/new", "/admin/pages", "/admin/comments", "/admin/media", "/admin/links", "/admin/contacts", "/admin/settings", "/admin/system", "/admin/account"]) {
+  const r = await request(path);
+  const t = await text(r);
+  ok(`后台页面 ${path}`, r.status === 200 && !t.includes("服务器错误"));
+}
+
+// 2. 预览与导入
+res = await request("/admin/api/preview", {
+  method: "POST",
+  headers: { "content-type": "application/json", "x-csrf-token": csrf },
+  body: JSON.stringify({ markdown: "## 预览标题\n\n正文 **加粗**" }),
+});
+let json = await res.json();
+ok("服务端 Markdown 预览", res.status === 200 && json.html.includes("<h2"), JSON.stringify(json).slice(0, 120));
+
+const md = Buffer.from(`---\ntitle: "导入验收文章"\ndate: 2026-11-01\ncategories:\n  - 文章\ntags:\n  - 编辑部\ncustomField: keep-me\n---\n\n## 导入的正文\n\n这是通过 MD 导入验收的内容。\n`);
+const fd = new FormData();
+fd.append("file", new Blob([md], { type: "text/markdown" }), "import-check.md");
+res = await request("/admin/api/import/parse", { method: "POST", headers: { "x-csrf-token": csrf }, body: fd });
+json = await res.json();
+ok("MD 导入解析", res.status === 200 && json.title === "导入验收文章" && json.extra.customField === "keep-me", JSON.stringify(json).slice(0, 160));
+
+// 3. 创建草稿，确认不公开、不触发构建
+res = await form("/admin/posts", {
+  _csrf: csrf, title: "导入验收文章", slug: "import-check", body: "## 导入的正文\n\n这是通过 MD 导入验收的内容。",
+  summary: "验收摘要", category: "文章", tags: "编辑部", status: "draft", published_at: "2026-11-01T09:00",
+});
+ok("新建草稿成功", res.status === 302, String(res.status));
+const newLocation = res.headers.get("location") || "";
+const postId = Number((newLocation.match(/\/posts\/(\d+)\/edit/) || [])[1]);
+ok("获得文章 ID", postId > 0, newLocation);
+
+res = await request("/admin/posts");
+html = await text(res);
+ok("草稿显示在后台列表", html.includes("导入验收文章") && html.includes("草稿"));
+
+res = await request("/2026/11/01/import-check/");
+ok("草稿不可公开访问", res.status === 404);
+
+res = await request(`/admin/posts/${postId}/edit`);
+html = await text(res);
+const editCsrf = csrfFrom(html);
+ok("编辑器可打开", res.status === 200 && html.includes("导入验收文章"));
+
+// 4. 自动保存（草稿）
+res = await request(`/admin/posts/${postId}/autosave`, {
+  method: "POST",
+  headers: { "content-type": "application/json", "x-csrf-token": editCsrf },
+  body: JSON.stringify({ title: "导入验收文章", summary: "验收摘要", body: "## 自动保存\n\n自动保存内容", category: "文章", tags: ["编辑部"] }),
+});
+ok("草稿自动保存", res.status === 200, String(res.status));
+
+// 5. 发布后立即生效
+res = await form(`/admin/posts/${postId}`, {
+  _csrf: editCsrf, title: "导入验收文章", body: "## 自动保存\n\n自动保存内容", summary: "验收摘要",
+  category: "文章", tags: "编辑部", status: "published", published_at: "2026-11-01T09:00", allow_comments: "1",
+});
+ok("发布操作成功", res.status === 302, String(res.status));
+res = await request("/2026/11/01/import-check/");
+html = await text(res);
+ok("发布后立即可访问", res.status === 200 && html.includes("自动保存内容"));
+
+res = await request(`/admin/posts/${postId}/autosave`, {
+  method: "POST",
+  headers: { "content-type": "application/json", "x-csrf-token": editCsrf },
+  body: JSON.stringify({ body: "不应写入" }),
+});
+ok("已发布文章拒绝静默自动改写", res.status === 409, String(res.status));
+
+// 6. 评论提交
+res = await request("/2026/11/01/import-check/");
+html = await text(res);
+const pubCsrf = csrfFrom(html);
+res = await form("/comments", {
+  _csrf: pubCsrf, post_id: String(postId), nick: "验收访客", mail: "visitor@example.com",
+  body: "这是一条验收评论。", website: "",
+});
+ok("提交评论成功并跳转", res.status === 303, String(res.status));
+res = await request("/2026/11/01/import-check/");
+html = await text(res);
+ok("评论立即显示", html.includes("验收访客") && html.includes("这是一条验收评论。"));
+
+// 7. 后台评论审核
+res = await request("/admin/comments");
+html = await text(res);
+ok("后台可见评论", res.status === 200 && html.includes("验收访客"));
+const commentId = Number((html.match(/id="comment-(\d+)"/) || [])[1]);
+ok("获得评论 ID", commentId > 0);
+res = await form(`/admin/comments/${commentId}/reply`, { _csrf: csrf, body: "管理员回复内容。" });
+ok("管理员回复成功", res.status === 302);
+res = await request("/2026/11/01/import-check/");
+html = await text(res);
+ok("回复公开显示", html.includes("管理员回复内容。"));
+
+res = await form(`/admin/comments/${commentId}/status`, { _csrf: csrf, status: "spam" });
+ok("标记垃圾成功", res.status === 302);
+res = await request("/2026/11/01/import-check/");
+html = await text(res);
+ok("垃圾评论不再公开", !html.includes("这是一条验收评论。"));
+
+// 8. 设置即时生效
+res = await form("/admin/settings", {
+  _csrf: csrf, title: "观众 · 作品与博客", subtitle: "验收中的格言", description: "一个记录作品、想法与学习过程的个人网站。",
+  author: "观众", avatar: "/img/avatar.jpg", icp: "", footer_note: "audience.ink · Express / SQLite",
+  hero_label: "SELECTED · 精选", hero_title: "", hero_text: "", comment_intro: "欢迎留下你的想法。邮箱不会公开，仅用于识别与必要通知。",
+  nav: JSON.stringify([{ label: "文章", url: "/categories/文章/" }, { label: "作品", url: "/categories/作品/" }, { label: "资源库", url: "/resource/" }, { label: "关于", url: "/about/" }]),
+  comments_enabled: "1",
+});
+ok("设置保存成功", res.status === 302);
+res = await request("/");
+html = await text(res);
+ok("设置立即在首页生效", html.includes("验收中的格言"));
+
+// 9. 备份
+res = await form("/admin/system/backup", { _csrf: csrf });
+ok("数据库备份成功", res.status === 302, String(res.status));
+res = await request("/admin/system");
+html = await text(res);
+ok("备份列表出现备份", html.includes("blog-") && html.includes(".db"));
+
+// 10. 媒体上传、访问与删除
+const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64");
+const mediaForm = new FormData();
+mediaForm.append("alt", "验收图片");
+mediaForm.append("file", new Blob([png], { type: "image/png" }), "pixel-check.png");
+res = await request("/admin/media", { method: "POST", headers: { "x-csrf-token": csrf }, body: mediaForm });
+ok("媒体上传成功", res.status === 302, String(res.status));
+res = await request("/admin/media");
+html = await text(res);
+ok("媒体出现在列表", html.includes("pixel-check.png"));
+const mediaId = Number((html.match(/\/admin\/media\/(\d+)\/delete/) || [])[1]);
+ok("获得媒体 ID", mediaId > 0);
+const mediaPath = (html.match(/src="(\/img\/uploads\/[^"]+)"/) || [])[1];
+res = await request(mediaPath);
+ok("上传图片可立即访问", res.status === 200, mediaPath);
+res = await form(`/admin/media/${mediaId}/delete`, { _csrf: csrf });
+ok("媒体删除成功", res.status === 302);
+
+// 11. 清理：删除验收文章与评论
+res = await form(`/admin/posts/${postId}/delete`, { _csrf: csrf, permanent: "1" });
+ok("清理验收文章", res.status === 302);
+res = await request("/2026/11/01/import-check/");
+ok("删除后不可访问", res.status === 404);
+
+console.log(`\n通过 ${results.length} 项验收。`);

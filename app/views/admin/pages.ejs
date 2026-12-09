@@ -1,0 +1,23 @@
+<%- include('partials/head') %>
+
+<div class="page-head">
+  <div><h1>页面</h1><p class="muted">关于、资源库和友链页面的文案保存在数据库中，保存后立即生效。</p></div>
+</div>
+
+<div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>页面</th><th>标题</th><th>最近更新</th><th>操作</th></tr></thead>
+    <tbody>
+      <% pages.forEach(function (page) { %>
+      <tr>
+        <td><code><%= page.slug %></code></td>
+        <td><%= page.title %></td>
+        <td class="nowrap"><%= page.updated_at ? helpers.formatDate(page.updated_at, 'datetime') : '未编辑' %></td>
+        <td class="row-actions"><a href="/admin/pages/<%= page.slug %>/edit">编辑</a><a href="/<%= page.slug %>/" target="_blank" rel="noopener">查看</a></td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+
+<%- include('partials/foot') %>

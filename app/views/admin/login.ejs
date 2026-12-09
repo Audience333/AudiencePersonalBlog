@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>登录 · 管理后台</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/svg+xml" href="/img/favicon.svg" />
+  <link rel="stylesheet" href="/css/admin.css?v=1.0.0" />
+</head>
+<body class="login-body">
+  <main class="login-wrap">
+    <form id="login-form" class="login-card" method="post" action="/admin/login">
+      <input type="hidden" name="_csrf" value="<%= csrf %>" />
+      <input type="hidden" name="returnTo" value="<%= returnTo %>" />
+      <p class="login-label">AUDIENCE · WORKBENCH</p>
+      <h1>管理后台</h1>
+      <p class="muted">登录后管理工作台内容，不需要构建站点。</p>
+      <% if (error) { %><p class="flash flash-err" role="alert"><%= error %></p><% } %>
+      <label>用户名
+        <input id="login-username" type="text" name="username" value="<%= username %>" autocomplete="username" required autofocus />
+      </label>
+      <label>密码
+        <input id="login-password" type="password" name="password" autocomplete="current-password" required />
+      </label>
+      <button type="submit" class="button-primary button-block">登录</button>
+      <p class="login-help">连续失败会被暂时限制，请使用密码管理器保存凭据。</p>
+    </form>
+  </main>
+  <script src="/js/admin.js?v=1.0.0" defer></script>
+</body>
+</html>

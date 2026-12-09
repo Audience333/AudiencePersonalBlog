@@ -1,0 +1,86 @@
+<%- include('partials/head') %>
+
+<div class="page-head">
+  <div>
+    <h1>概览</h1>
+    <p class="muted">内容保存后立即生效，不需要构建或重启。</p>
+  </div>
+  <div class="page-actions">
+    <a class="button-primary" href="/admin/posts/new">新建文章</a>
+    <a class="button" href="/admin/posts/new?import=1">导入 Markdown</a>
+  </div>
+</div>
+
+<div class="stat-grid">
+  <a class="stat-card" href="/admin/posts?status=published"><span><%= stats.published %></span><label>已发布</label></a>
+  <a class="stat-card" href="/admin/posts?status=draft"><span><%= stats.drafts %></span><label>草稿</label></a>
+  <a class="stat-card" href="/admin/comments"><span><%= stats.comments %></span><label>公开评论</label></a>
+  <a class="stat-card" href="/admin/comments?status=spam"><span><%= stats.spam %></span><label>垃圾评论</label></a>
+</div>
+
+<div class="two-col">
+  <section class="panel">
+    <div class="panel-head"><h2>最近编辑</h2><a href="/admin/posts">全部文章</a></div>
+    <% if (!posts.length) { %>
+    <p class="empty-state">还没有文章，从新建或导入 Markdown 开始。</p>
+    <% } else { %>
+    <ul class="item-list">
+      <% posts.forEach(function (post) { %>
+      <li>
+        <a class="item-main" href="/admin/posts/<%= post.id %>/edit">
+          <b><%= post.title %></b>
+          <span><%= helpers.formatDate(post.updated_at, 'datetime') %> · <%= post.category_name || '未分类' %></span>
+        </a>
+        <span class="badge badge-<%= post.status %>"><%= post.status === 'published' ? '已发布' : post.status === 'draft' ? '草稿' : post.status %></span>
+      </li>
+      <% }) %>
+    </ul>
+    <% } %>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>最近评论</h2><a href="/admin/comments">管理评论</a></div>
+    <% if (!comments.length) { %>
+    <p class="empty-state">还没有评论。</p>
+    <% } else { %>
+    <ul class="item-list">
+      <% comments.forEach(function (c) { %>
+      <li>
+        <a class="item-main" href="/admin/comments?post=<%= c.post_id %>">
+          <b><%= c.nick %></b>
+          <span><%= c.body.slice(0, 60) %><%= c.body.length > 60 ? '…' : '' %></span>
+        </a>
+        <span class="badge badge-<%= c.status %>"><%= c.status === 'published' ? '公开' : c.status === 'spam' ? '垃圾' : '回收站' %></span>
+      </li>
+      <% }) %>
+    </ul>
+    <% } %>
+  </section>
+</div>
+
+<div class="two-col">
+  <section class="panel">
+    <div class="panel-head"><h2>最近备份</h2><a href="/admin/system">备份与记录</a></div>
+    <% if (!backups.length) { %>
+    <p class="empty-state">还没有备份，建议先创建一次数据库备份。</p>
+    <% } else { %>
+    <ul class="item-list">
+      <% backups.forEach(function (b) { %>
+      <li><span class="item-main"><b><%= b.name %></b><span><%= (b.size / 1024).toFixed(1) %> KB · <%= helpers.formatDate(b.mtime, 'datetime') %></span></span></li>
+      <% }) %>
+    </ul>
+    <% } %>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>运行提示</h2></div>
+    <ul class="checklist">
+      <li>文章保存后直接写入数据库，前台下一次请求即可读取。</li>
+      <li>修改站点设置、友链和联系方式同样立即生效。</li>
+      <li>评论由本站直接处理，不再依赖 Waline 客户端。</li>
+      <li>媒体上传后立即可用，不需要重新生成站点。</li>
+    </ul>
+  </section>
+</div>
+
+<%- include('partials/foot') %>

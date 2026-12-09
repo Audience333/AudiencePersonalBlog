@@ -1,0 +1,64 @@
+<%
+  var iconPaths = {
+    github: '<svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d="M7 0C3.13 0 0 3.13 0 7c0 3.09 2 5.72 4.79 6.64.35.06.48-.15.48-.34v-1.2c-1.95.42-2.36-.94-2.36-.94-.32-.81-.78-1.03-.78-1.03-.64-.44.05-.43.05-.43.7.05 1.07.72 1.07.72.63 1.08 1.65.77 2.05.59.06-.46.25-.77.45-.95-1.56-.18-3.2-.78-3.2-3.47 0-.77.27-1.4.72-1.89-.07-.18-.31-.9.07-1.87 0 0 .59-.19 1.93.72.56-.16 1.16-.24 1.76-.24.6 0 1.2.08 1.76.24 1.34-.91 1.93-.72 1.93-.72.38.97.14 1.69.07 1.87.45.49.72 1.12.72 1.89 0 2.7-1.64 3.29-3.2 3.47.25.22.48.65.48 1.31v1.94c0 .19.13.4.48.34C12 12.72 14 10.09 14 7c0-3.87-3.13-7-7-7z"/></svg>',
+    bilibili: '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.4" y="3.2" width="11.2" height="8.6" rx="2"/><path d="M4.2 1.1L6 3.1M9.8 1.1L8 3.1"/><circle cx="4.9" cy="7.3" r="0.75" fill="currentColor" stroke="none"/><circle cx="9.1" cy="7.3" r="0.75" fill="currentColor" stroke="none"/></svg>',
+    mail: '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.4" y="2.8" width="11.2" height="8.4" rx="1.2"/><path d="M1.8 3.4L7 7.4L12.2 3.4"/></svg>'
+  };
+  var avatarColors = ['#534AB7', '#0F6E56', '#993C1D', '#185FA5'];
+%>
+<aside class="sidebar" aria-label="站点信息">
+  <section class="card sidebar-card">
+    <h2 class="section-title">关于</h2>
+    <p class="about-name"><%= site.author %></p>
+    <p class="about-desc"><%= site.description %></p>
+    <div class="divider"></div>
+    <h2 class="section-title">统计</h2>
+    <div class="stats">
+      <div><b><%= sidebar.stats.posts %></b><span>文章</span></div>
+      <div><b><%= sidebar.stats.categories %></b><span>栏目</span></div>
+      <div><b><%= sidebar.stats.tags %></b><span>标签</span></div>
+    </div>
+    <% if (sidebar.tags.length) { %>
+    <div class="divider"></div>
+    <h2 class="section-title">标签</h2>
+    <div class="tag-list">
+      <% sidebar.tags.forEach(function (tag) { %>
+      <a class="pill" href="/tags/<%= encodeURIComponent(tag.slug) %>/"><%= tag.name %></a>
+      <% }) %>
+    </div>
+    <% } %>
+  </section>
+
+  <% if (sidebar.contacts.length) { %>
+  <section class="card sidebar-card">
+    <h2 class="section-title">联系</h2>
+    <ul class="side-list">
+      <% sidebar.contacts.forEach(function (c) { %>
+      <li>
+        <a class="side-row" href="<%= c.url %>"<% if (/^https?:/.test(c.url)) { %> target="_blank" rel="noopener noreferrer"<% } %>>
+          <span class="side-icon icon-<%= c.icon %>"><%- iconPaths[c.icon] || iconPaths.mail %></span>
+          <span class="side-text"><b><%= c.name %></b><span><%= c.handle || c.url.replace(/^mailto:/, '') %></span></span>
+        </a>
+      </li>
+      <% }) %>
+    </ul>
+  </section>
+  <% } %>
+
+  <% if (sidebar.links.length) { %>
+  <section class="card sidebar-card">
+    <h2 class="section-title">友链</h2>
+    <ul class="side-list">
+      <% sidebar.links.forEach(function (l, i) { %>
+      <li>
+        <a class="side-row" href="<%= l.url %>" target="_blank" rel="noopener noreferrer">
+          <span class="link-avatar" style="background:<%= avatarColors[i % avatarColors.length] %>" aria-hidden="true"><%= String(l.name || '?').trim().charAt(0).toUpperCase() %></span>
+          <span class="side-text"><b><%= l.name %></b><span><%= l.description || l.url.replace(/^https?:\/\//, '') %></span></span>
+        </a>
+      </li>
+      <% }) %>
+    </ul>
+    <p class="side-more"><a href="/link/">全部友链 →</a></p>
+  </section>
+  <% } %>
+</aside>

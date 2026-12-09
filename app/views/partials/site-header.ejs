@@ -1,0 +1,27 @@
+<%
+  function active(url) {
+    var p = decodeURIComponent(currentPath || '/');
+    var u = decodeURIComponent(url || '/');
+    if (u === '/') return p === '/';
+    return p === u || p.indexOf(u.replace(/\/$/, '') + '/') === 0;
+  }
+%>
+<header class="site-header">
+  <a class="site-brand" href="/">
+    <span class="site-logo"><%= site.author %></span>
+    <span class="site-tagline"><%= site.subtitle %></span>
+  </a>
+  <nav class="site-nav" aria-label="主导航">
+    <ul>
+      <% nav.forEach(function (item) { %>
+      <li><a href="<%= item.url %>" class="<%= active(item.url) ? 'is-active' : '' %>"<% if (active(item.url)) { %> aria-current="page"<% } %>><%= item.label %></a></li>
+      <% }) %>
+    </ul>
+    <button class="nav-search" type="button" data-search-open aria-label="站内检索" title="站内检索（/）">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+        <circle cx="6" cy="6" r="4.25" stroke="currentColor" stroke-width="1.1"></circle>
+        <path d="M9.2 9.2L12.4 12.4" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"></path>
+      </svg>
+    </button>
+  </nav>
+</header>

@@ -1,0 +1,472 @@
+(function () {
+  "use strict";
+
+  var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+  var csrf = csrfMeta ? csrfMeta.getAttribute("content") : "";
+  var toastStack = document.getElementById("toast-stack");
+
+  function toast(message, kind) {
+    if (!toastStack) return;
+    var el = document.createElement("div");
+    el.className = "toast" + (kind ? " is-" + kind : "");
+    el.textContent = message;
+    toastStack.appendChild(el);
+    window.setTimeout(function () { el.remove(); }, kind === "error" ? 7000 : 3200);
+  }
+
+  /* ---------- flash ---------- */
+  document.querySelectorAll("[data-flash]").forEach(function (el) {
+    var kind = el.getAttribute("data-flash");
+    toast(el.textContent, kind === "err" ? "error" : "ok");
+    if (kind === "ok") window.setTimeout(function () { el.hidden = true; }, 4200);
+    try {
+      var url = new URL(window.location.href);
+      url.searchParams.delete("ok");
+      url.searchParams.delete("err");
+      window.history.replaceState({}, "", url.pathname + (url.searchParams.toString() ? "?" + url.searchParams : "") + url.hash);
+    } catch (e) { /* ignore */ }
+  });
+
+  /* ---------- 移动导航 ---------- */
+  var menuButton = document.getElementById("admin-menu");
+  var sidebar = document.getElementById("admin-sidebar");
+  var backdrop = document.getElementById("admin-backdrop");
+
+  function setMenu(open) {
+    if (!sidebar || !menuButton || !backdrop) return;
+    sidebar.classList.toggle("is-open", open);
+    backdrop.hidden = !open;
+    menuButton.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) {
+      var first = sidebar.querySelector("a");
+      if (first) first.focus();
+    } else {
+      menuButton.focus();
+    }
+  }
+  if (menuButton) {
+    menuButton.addEventListener("click", function () {
+      setMenu(!sidebar.classList.contains("is-open"));
+    });
+  }
+  if (backdrop) backdrop.addEventListener("click", function () { setMenu(false); });
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && sidebar && sidebar.classList.contains("is-open")) setMenu(false);
+  });
+
+  /* ---------- 确认对话框 ---------- */
+  var confirmDialog = document.createElement("dialog");
+  confirmDialog.className = "dialog";
+  confirmDialog.innerHTML =
+    '<div class="dialog-head"><h2>请确认</h2></div>' +
+    '<div class="dialog-body"><p class="confirm-message"></p></div>' +
+    '<div class="dialog-actions"><button type="button" class="button" data-cancel>取消</button>' +
+    '<button type="button" class="button-primary" data-ok>继续</button></div>';
+  document.body.appendChild(confirmDialog);
+  var pendingForm = null;
+  var confirmMessage = confirmDialog.querySelector(".confirm-message");
+
+  confirmDialog.querySelector("[data-cancel]").addEventListener("click", function () {
+    pendingForm = null;
+    confirmDialog.close();
+  });
+  confirmDialog.querySelector("[data-ok]").addEventListener("click", function () {
+    var form = pendingForm;
+    pendingForm = null;
+    confirmDialog.close();
+    if (!form) return;
+    form.dataset.confirmed = "1";
+    if (typeof form.requestSubmit === "function") form.requestSubmit();
+    else form.submit();
+  });
+  confirmDialog.addEventListener("close", function () { pendingForm = null; });
+
+  document.querySelectorAll("form[data-confirm]").forEach(function (form) {
+    form.addEventListener("submit", function (event) {
+      if (form.dataset.confirmed === "1") return;
+      event.preventDefault();
+      pendingForm = form;
+      confirmMessage.textContent = form.getAttribute("data-confirm") || "确认执行这个操作？";
+      if (typeof confirmDialog.showModal === "function") confirmDialog.showModal();
+      else if (window.confirm(confirmMessage.textContent)) {
+        form.dataset.confirmed = "1";
+        form.requestSubmit();
+      }
+    });
+  });
+
+  /* ---------- 一次性防止重复提交 ---------- */
+  document.querySelectorAll("form").forEach(function (form) {
+    form.addEventListener("submit", function () {
+      var submitter = form.querySelector('button[type="submit"]:not([disabled])');
+      if (submitter && !form.dataset.confirmed) {
+        submitter.dataset.originalText = submitter.textContent;
+        window.setTimeout(function () {
+          submitter.disabled = true;
+          submitter.textContent = "处理中…";
+        }, 0);
+      }
+    });
+  });
+
+  /* ---------- 对话框 ---------- */
+  function setupDialog(dialog) {
+    if (!dialog) return;
+    dialog.querySelectorAll("[data-close-dialog]").forEach(function (button) {
+      button.addEventListener("click", function () { dialog.close(); });
+    });
+    dialog.addEventListener("click", function (event) {
+      if (event.target === dialog) dialog.close();
+    });
+  }
+  document.querySelectorAll("dialog.dialog").forEach(setupDialog);
+  var importDialog = document.getElementById("import-dialog");
+  if (importDialog && importDialog.hasAttribute("data-auto-open")) {
+    if (typeof importDialog.showModal === "function") importDialog.showModal();
+    else importDialog.setAttribute("open", "");
+  }
+
+  /* ---------- 编辑器 ---------- */
+  var form = document.getElementById("editor-form");
+  if (form) {
+    var body = document.getElementById("f-body");
+    var preview = document.getElementById("preview");
+    var state = document.getElementById("save-state");
+    var titleInput = document.getElementById("f-title");
+    var summaryInput = document.getElementById("f-summary");
+    var categoryInput = document.getElementById("f-category");
+    var tagsInput = document.getElementById("f-tags");
+    var statusSelect = document.getElementById("f-status");
+    var saveDraftButton = form.querySelector('button[name="status"][value="draft"]');
+    var postId = form.getAttribute("data-post-id") || "";
+    var isPublished = statusSelect && statusSelect.value === "published";
+    var draftKey = postId ? "audience:draft:" + postId : "";
+    var dirty = false;
+    var saveTimer = null;
+    var previewTimer = null;
+    var previewAbort = null;
+    var lastSavedAt = null;
+
+    function setState(text, kind) {
+      if (!state) return;
+      state.textContent = text;
+      state.classList.remove("is-dirty", "is-ok", "is-error");
+      if (kind) state.classList.add("is-" + kind);
+    }
+
+    function payload() {
+      return {
+        title: titleInput ? titleInput.value : "",
+        summary: summaryInput ? summaryInput.value : "",
+        body: body ? body.value : "",
+        category: categoryInput ? categoryInput.value : "",
+        tags: tagsInput ? tagsInput.value.split(/[,，]/).map(function (s) { return s.trim(); }).filter(Boolean) : [],
+      };
+    }
+
+    function snapshot() {
+      if (!draftKey) return;
+      try {
+        localStorage.setItem(draftKey, JSON.stringify({ savedAt: Date.now(), values: payload() }));
+      } catch (e) { /* ignore quota */ }
+    }
+
+    function restoreLocal() {
+      if (!draftKey) return null;
+      try {
+        var raw = localStorage.getItem(draftKey);
+        if (!raw) return null;
+        var parsed = JSON.parse(raw);
+        return parsed && parsed.values ? parsed : null;
+      } catch (e) { return null; }
+    }
+
+    function renderPreview() {
+      if (!preview || !body) return;
+      if (previewAbort) previewAbort.abort();
+      previewAbort = new AbortController();
+      fetch("/admin/api/preview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
+        body: JSON.stringify({ markdown: body.value }),
+        signal: previewAbort.signal,
+      })
+        .then(function (res) {
+          if (!res.ok) throw new Error("预览失败");
+          return res.json();
+        })
+        .then(function (data) {
+          preview.innerHTML = data.html || '<p class="muted">还没有内容。</p>';
+          var label = document.querySelector('[data-editor-tab="preview"]');
+          if (label) label.textContent = "预览 · " + data.words + " 字";
+        })
+        .catch(function (err) {
+          if (err.name !== "AbortError") preview.innerHTML = '<p class="form-error">预览暂时不可用。</p>';
+        });
+    }
+
+    function markDirty() {
+      dirty = true;
+      form.setAttribute("data-dirty", "true");
+      setState(isPublished ? "有未发布的修订" : "有未保存的更改", "dirty");
+      snapshot();
+      window.clearTimeout(saveTimer);
+      if (postId && !isPublished) {
+        saveTimer = window.setTimeout(autosave, 1400);
+      }
+    }
+
+    function autosave() {
+      if (!postId || isPublished) return;
+      setState("正在保存…");
+      fetch("/admin/posts/" + postId + "/autosave", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
+        body: JSON.stringify(payload()),
+      })
+        .then(function (res) {
+          if (!res.ok) throw new Error("自动保存失败");
+          return res.json();
+        })
+        .then(function (data) {
+          dirty = false;
+          form.setAttribute("data-dirty", "false");
+          lastSavedAt = new Date(data.savedAt || Date.now());
+          setState("草稿已自动保存 · " + lastSavedAt.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" }), "ok");
+          if (draftKey) localStorage.removeItem(draftKey);
+        })
+        .catch(function () {
+          setState("自动保存失败，内容已保留在本机，可重试", "error");
+        });
+    }
+
+    [titleInput, summaryInput, categoryInput, tagsInput, body].forEach(function (input) {
+      if (!input) return;
+      input.addEventListener("input", markDirty);
+      input.addEventListener("change", markDirty);
+    });
+
+    if (body) {
+      body.addEventListener("input", function () {
+        window.clearTimeout(previewTimer);
+        previewTimer = window.setTimeout(renderPreview, 500);
+      });
+    }
+
+    document.querySelectorAll("[data-editor-tab]").forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        var mode = tab.getAttribute("data-editor-tab");
+        document.querySelectorAll("[data-editor-tab]").forEach(function (t) {
+          t.setAttribute("aria-selected", t === tab ? "true" : "false");
+        });
+        if (mode === "preview") {
+          if (preview) preview.hidden = false;
+          if (body) body.hidden = true;
+          renderPreview();
+        } else {
+          if (preview) preview.hidden = true;
+          if (body) body.hidden = false;
+          if (body) body.focus();
+        }
+      });
+    });
+
+    if (preview && body) renderPreview();
+
+    form.addEventListener("submit", function () {
+      window.clearTimeout(saveTimer);
+      dirty = false;
+      form.setAttribute("data-dirty", "false");
+      if (draftKey) localStorage.removeItem(draftKey);
+    });
+
+    document.addEventListener("keydown", function (event) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        if (saveDraftButton) saveDraftButton.click();
+      }
+    });
+
+    window.addEventListener("beforeunload", function (event) {
+      if (!dirty) return;
+      event.preventDefault();
+      event.returnValue = "";
+      return "";
+    });
+
+    var local = restoreLocal();
+    if (local && (isPublished || (local.values.body || "").length)) {
+      var banner = document.createElement("div");
+      banner.className = "flash flash-err";
+      banner.style.display = "flex";
+      banner.style.alignItems = "center";
+      banner.style.justifyContent = "space-between";
+      banner.style.gap = "12px";
+      var text = document.createElement("span");
+      text.textContent = "检测到本机保存的未发布内容（" + new Date(local.savedAt).toLocaleString("zh-CN") + "）。";
+      var restore = document.createElement("button");
+      restore.type = "button";
+      restore.className = "button button-small";
+      restore.textContent = "恢复本地内容";
+      restore.addEventListener("click", function () {
+        if (titleInput) titleInput.value = local.values.title || titleInput.value;
+        if (summaryInput) summaryInput.value = local.values.summary || "";
+        if (body) body.value = local.values.body || "";
+        if (categoryInput) categoryInput.value = local.values.category || "";
+        if (tagsInput) tagsInput.value = (local.values.tags || []).join(", ");
+        banner.remove();
+        markDirty();
+        renderPreview();
+      });
+      banner.appendChild(text);
+      banner.appendChild(restore);
+      var head = document.querySelector(".editor-head");
+      if (head && head.parentNode) head.parentNode.insertBefore(banner, head.nextSibling);
+    }
+
+    /* 导入 Markdown */
+    var openImport = document.getElementById("open-import");
+    var importFile = document.getElementById("import-file");
+    var importParse = document.getElementById("import-parse");
+    var importError = document.getElementById("import-error");
+    var importResult = document.getElementById("import-result");
+
+    if (openImport && importDialog) {
+      openImport.addEventListener("click", function () {
+        if (typeof importDialog.showModal === "function") importDialog.showModal();
+        else importDialog.setAttribute("open", "");
+        if (importFile) importFile.focus();
+      });
+    }
+
+    if (importParse && importFile) {
+      importParse.addEventListener("click", function () {
+        if (importError) { importError.hidden = true; importError.textContent = ""; }
+        var file = importFile.files && importFile.files[0];
+        if (!file) {
+          if (importError) { importError.hidden = false; importError.textContent = "请先选择一个 Markdown 文件。"; }
+          return;
+        }
+        if (file.size > 2 * 1024 * 1024) {
+          if (importError) { importError.hidden = false; importError.textContent = "文件超过 2 MiB 限制。"; }
+          return;
+        }
+        var data = new FormData();
+        data.append("file", file);
+        importParse.disabled = true;
+        importParse.textContent = "解析中…";
+        fetch("/admin/api/import/parse", {
+          method: "POST",
+          headers: { "X-CSRF-Token": csrf },
+          body: data,
+        })
+          .then(function (res) { return res.json().then(function (body) { return { ok: res.ok, body: body }; }); })
+          .then(function (result) {
+            if (!result.ok) throw new Error(result.body.error || "解析失败");
+            var parsed = result.body;
+            if (titleInput) titleInput.value = parsed.title || "";
+            if (summaryInput) summaryInput.value = parsed.summary || "";
+            if (body) body.value = parsed.body || "";
+            if (categoryInput) categoryInput.value = (parsed.categories && parsed.categories[0]) || "";
+            if (tagsInput) tagsInput.value = (parsed.tags || []).join(", ");
+            var archive = document.getElementById("f-archive");
+            if (archive) archive.value = parsed.archive_id || "";
+            var cover = document.getElementById("f-cover");
+            if (cover) cover.value = parsed.cover || "";
+            var published = document.getElementById("f-published");
+            if (published && parsed.dateInput) published.value = parsed.dateInput + "T09:00";
+            var slugInput = document.getElementById("f-slug");
+            if (slugInput && !slugInput.readOnly && !slugInput.value) slugInput.value = parsed.slug || "";
+            var extra = document.getElementById("f-extra");
+            if (extra && parsed.extra && Object.keys(parsed.extra).length) extra.value = JSON.stringify(parsed.extra, null, 2);
+            var featured = form.querySelector('input[name="featured"]');
+            if (featured) featured.checked = !!parsed.featured;
+
+            if (importResult) {
+              importResult.hidden = false;
+              var warnings = (parsed.warnings || []).map(function (w) { return "<li>" + w.replace(/[&<>"']/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]; }) + "</li>"; }).join("");
+              importResult.innerHTML = "<b>已填入编辑器：</b>" + parsed.title + "（" + parsed.body.length + " 字符）" +
+                (warnings ? "<ul>" + warnings + "</ul>" : "");
+            }
+            markDirty();
+            renderPreview();
+            toast("Markdown 已导入编辑器，尚未保存", "ok");
+          })
+          .catch(function (err) {
+            if (importError) { importError.hidden = false; importError.textContent = err.message; }
+          })
+          .then(function () {
+            importParse.disabled = false;
+            importParse.textContent = "解析并填入编辑器";
+          });
+      });
+    }
+  }
+
+  /* ---------- 页面预览 ---------- */
+  var pageForm = document.getElementById("page-form");
+  if (pageForm) {
+    var pageBody = document.getElementById("page-body");
+    var pagePreview = document.getElementById("page-preview-body");
+    var pageCsrf = pageForm.getAttribute("data-preview-csrf") || csrf;
+    var pageTimer = null;
+    var pageAbort = null;
+    function renderPagePreview() {
+      if (!pageBody || !pagePreview) return;
+      if (pageAbort) pageAbort.abort();
+      pageAbort = new AbortController();
+      fetch("/admin/api/preview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": pageCsrf },
+        body: JSON.stringify({ markdown: pageBody.value }),
+        signal: pageAbort.signal,
+      })
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          pagePreview.innerHTML = data.html || '<p class="muted">' + (pagePreview.getAttribute("data-empty") || "") + "</p>";
+        })
+        .catch(function () { /* keep old preview */ });
+    }
+    if (pageBody) {
+      pageBody.addEventListener("input", function () {
+        window.clearTimeout(pageTimer);
+        pageTimer = window.setTimeout(renderPagePreview, 500);
+      });
+      renderPagePreview();
+    }
+  }
+
+  /* ---------- 复制 ---------- */
+  function copy(text, okMessage) {
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function () { toast(okMessage || "已复制", "ok"); })
+        .catch(function () { legacyCopy(text, okMessage); });
+    } else {
+      legacyCopy(text, okMessage);
+    }
+  }
+  function legacyCopy(text, okMessage) {
+    var area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    try { document.execCommand("copy"); toast(okMessage || "已复制", "ok"); }
+    catch (e) { toast("复制失败，请手动选择", "error"); }
+    area.remove();
+  }
+  document.querySelectorAll("[data-copy-text]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      copy(button.getAttribute("data-copy-text"), "URL 已复制");
+    });
+  });
+  document.querySelectorAll("[data-copy-markdown]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var url = button.getAttribute("data-copy-markdown");
+      var alt = button.getAttribute("data-copy-alt") || "";
+      copy("![" + alt + "](" + url + ")", "Markdown 已复制");
+    });
+  });
+})();

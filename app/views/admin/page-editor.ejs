@@ -1,0 +1,39 @@
+<%- include('partials/head') %>
+
+<div class="editor-head">
+  <div class="editor-head-main">
+    <a class="back-link" href="/admin/pages">← 返回页面</a>
+    <h1><%= title %></h1>
+    <p class="save-state" id="save-state" role="status"><%= ok || '编辑后保存即可生效' %></p>
+  </div>
+  <div class="editor-actions">
+    <a class="button" href="/<%= page.slug %>/" target="_blank" rel="noopener">查看页面</a>
+    <button type="submit" form="page-form" class="button-primary">保存页面</button>
+  </div>
+</div>
+
+<% if (err) { %><p class="flash flash-err" role="alert"><%= err %></p><% } %>
+
+<form id="page-form" class="page-editor-layout" method="post" action="/admin/pages/<%= page.slug %>" data-preview-csrf="<%= csrf %>">
+  <input type="hidden" name="_csrf" value="<%= csrf %>" />
+  <div class="panel">
+    <div class="field">
+      <label for="page-title">标题</label>
+      <input id="page-title" type="text" name="title" value="<%= page.title %>" required maxlength="120" />
+    </div>
+    <div class="field">
+      <label for="page-summary">摘要</label>
+      <input id="page-summary" type="text" name="summary" value="<%= page.summary || '' %>" maxlength="300" />
+    </div>
+    <div class="field">
+      <label for="page-body">Markdown 内容</label>
+      <textarea id="page-body" name="body" rows="18" class="editor-textarea" spellcheck="false"><%= page.body || '' %></textarea>
+    </div>
+  </div>
+  <aside class="panel page-preview">
+    <h2 class="panel-title">预览</h2>
+    <div class="preview-pane" id="page-preview-body" data-empty="在上方输入内容后显示预览。"></div>
+  </aside>
+</form>
+
+<%- include('partials/foot') %>

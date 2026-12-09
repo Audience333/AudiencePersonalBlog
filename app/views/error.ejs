@@ -1,0 +1,15 @@
+<%- include('partials/site-head', { pageClass: 'page-error', post: null }) %>
+
+<section class="card page-header">
+  <p class="hero-label">ERROR · <%= status %></p>
+  <h1 class="page-title"><%= title %></h1>
+  <p class="page-meta"><%= message %></p>
+</section>
+
+<section class="card article-card">
+  <div class="empty-state">
+    <p class="empty-actions"><a class="button-primary" href="/">返回首页</a></p>
+  </div>
+</section>
+
+<%- include('partials/site-foot') %>

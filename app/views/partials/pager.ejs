@@ -1,0 +1,15 @@
+<% if (pages > 1) { %>
+<nav class="pager" aria-label="分页">
+  <% if (page > 1) { %>
+  <a href="<%= page === 2 ? '/' : '/page/' + (page - 1) + '/' %>" rel="prev">← 上一页</a>
+  <% } else { %><span class="is-off">← 上一页</span><% } %>
+  <span class="pager-pages">
+    <% pager.forEach(function (item) { %>
+      <% if (item.gap) { %><span class="pager-gap">…</span><% } else if (item.current) { %><span class="pager-current" aria-current="page"><%= item.label %></span><% } else { %><a href="<%= item.href %>"><%= item.label %></a><% } %>
+    <% }) %>
+  </span>
+  <% if (page < pages) { %>
+  <a href="/page/<%= page + 1 %>/" rel="next">下一页 →</a>
+  <% } else { %><span class="is-off">下一页 →</span><% } %>
+</nav>
+<% } %>

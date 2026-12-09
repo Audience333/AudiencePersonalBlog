@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= title %> · 管理后台</title>
+  <meta name="csrf-token" content="<%= csrf %>" />
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/svg+xml" href="/img/favicon.svg" />
+  <link rel="stylesheet" href="/css/admin.css?v=1.0.0" />
+</head>
+<body>
+  <a class="skip-link" href="#admin-content">跳到主内容</a>
+  <div class="admin-shell">
+    <aside class="admin-sidebar" id="admin-sidebar" aria-label="后台导航">
+      <div class="admin-brand">
+        <a href="/admin"><b><%= site.author %></b><span>内容工作台</span></a>
+      </div>
+      <nav class="admin-nav">
+        <p class="nav-group">工作台</p>
+        <a href="/admin" class="<%= section === 'dashboard' ? 'is-active' : '' %>"<% if (section === 'dashboard') { %> aria-current="page"<% } %>>概览</a>
+        <p class="nav-group">内容</p>
+        <a href="/admin/posts" class="<%= section === 'posts' ? 'is-active' : '' %>"<% if (section === 'posts') { %> aria-current="page"<% } %>>文章</a>
+        <a href="/admin/pages" class="<%= section === 'pages' ? 'is-active' : '' %>"<% if (section === 'pages') { %> aria-current="page"<% } %>>页面</a>
+        <a href="/admin/media" class="<%= section === 'media' ? 'is-active' : '' %>"<% if (section === 'media') { %> aria-current="page"<% } %>>媒体库</a>
+        <p class="nav-group">互动</p>
+        <a href="/admin/comments" class="<%= section === 'comments' ? 'is-active' : '' %>"<% if (section === 'comments') { %> aria-current="page"<% } %>>评论</a>
+        <a href="/admin/links" class="<%= section === 'links' ? 'is-active' : '' %>"<% if (section === 'links') { %> aria-current="page"<% } %>>友链</a>
+        <a href="/admin/contacts" class="<%= section === 'contacts' ? 'is-active' : '' %>"<% if (section === 'contacts') { %> aria-current="page"<% } %>>联系方式</a>
+        <p class="nav-group">站点</p>
+        <a href="/admin/settings" class="<%= section === 'settings' ? 'is-active' : '' %>"<% if (section === 'settings') { %> aria-current="page"<% } %>>站点设置</a>
+        <a href="/admin/system" class="<%= section === 'system' ? 'is-active' : '' %>"<% if (section === 'system') { %> aria-current="page"<% } %>>备份与记录</a>
+        <a href="/admin/account" class="<%= section === 'account' ? 'is-active' : '' %>"<% if (section === 'account') { %> aria-current="page"<% } %>>账号与安全</a>
+      </nav>
+      <div class="admin-sidebar-foot">
+        <a href="<%= siteUrl %>/" target="_blank" rel="noopener noreferrer">查看主站 ↗</a>
+        <form method="post" action="/admin/logout">
+          <input type="hidden" name="_csrf" value="<%= csrf %>" />
+          <button type="submit" class="link-button">退出登录</button>
+        </form>
+      </div>
+    </aside>
+
+    <div class="admin-main">
+      <header class="admin-topbar">
+        <button type="button" class="admin-menu" id="admin-menu" aria-controls="admin-sidebar" aria-expanded="false" aria-label="打开导航">☰</button>
+        <div class="admin-breadcrumb"><a href="/admin">工作台</a><span aria-hidden="true">/</span><b><%= title %></b></div>
+        <div class="admin-user">
+          <span class="admin-user-name"><%= currentUser ? currentUser.username : '' %></span>
+          <a class="button-small" href="/admin/posts/new">新建文章</a>
+        </div>
+      </header>
+      <main class="admin-content" id="admin-content">
+        <%- include('flash') %>

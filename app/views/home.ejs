@@ -1,0 +1,40 @@
+<%- include('partials/site-head', { pageClass: 'page-home' }) %>
+
+<section class="card hero">
+  <p class="hero-label">ARCHIVE · <%= site.author %></p>
+  <h1 class="hero-title"><%= site.hero_title || site.title %></h1>
+  <p class="hero-meta"><span><%= site.subtitle %></span></p>
+  <p class="hero-excerpt"><%= site.hero_text || site.description %></p>
+</section>
+
+<% if (featured) { %>
+<section class="post-group">
+  <h2 class="group-title">精选</h2>
+  <article class="card featured-card">
+    <p class="hero-label"><%= site.hero_label %></p>
+    <h3 class="featured-title"><a href="<%= featured.href %>"><%= featured.title %></a></h3>
+    <p class="hero-meta">
+      <time datetime="<%= featured.published_at %>"><%= helpers.formatDate(featured.published_at) %></time>
+      <% if (featured.category_name) { %><span aria-hidden="true">·</span><span><%= featured.category_name %></span><% } %>
+    </p>
+    <% if (featured.summary) { %><p class="featured-summary"><%= featured.summary %></p><% } %>
+    <p class="featured-more"><a href="<%= featured.href %>">阅读全文 →</a></p>
+  </article>
+</section>
+<% } %>
+
+<section class="post-group">
+  <h2 class="group-title"><%= searchQuery ? '检索结果' : '最新文章' %></h2>
+  <% if (!posts.length) { %>
+  <p class="empty-state">没有找到匹配的内容。</p>
+  <% } else { %>
+  <div class="post-cards">
+    <% posts.forEach(function (post) { %>
+    <%- include('partials/post-card', { post: post }) %>
+    <% }) %>
+  </div>
+  <% } %>
+  <%- include('partials/pager', { pager: pager, page: page, pages: pages }) %>
+</section>
+
+<%- include('partials/site-foot') %>

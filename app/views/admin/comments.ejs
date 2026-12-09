@@ -1,0 +1,78 @@
+<%- include('partials/head') %>
+
+<div class="page-head">
+  <div><h1>评论</h1><p class="muted">访客提交后立即公开；可标记垃圾或移入回收站，默认不直接永久删除。</p></div>
+</div>
+
+<form class="filter-bar" method="get" action="/admin/comments" role="search">
+  <label class="sr-only" for="c-q">搜索评论</label>
+  <input id="c-q" type="search" name="q" value="<%= q %>" placeholder="搜索昵称或内容" />
+  <label class="sr-only" for="c-status">状态</label>
+  <select id="c-status" name="status">
+    <option value="all" <%= status === 'all' ? 'selected' : '' %>>全部</option>
+    <option value="published" <%= status === 'published' ? 'selected' : '' %>>公开</option>
+    <option value="spam" <%= status === 'spam' ? 'selected' : '' %>>垃圾</option>
+    <option value="trashed" <%= status === 'trashed' ? 'selected' : '' %>>回收站</option>
+  </select>
+  <label class="sr-only" for="c-post">文章</label>
+  <select id="c-post" name="post">
+    <option value="">全部文章</option>
+    <% posts.forEach(function (post) { %>
+    <option value="<%= post.id %>" <%= String(postId) === String(post.id) ? 'selected' : '' %>><%= post.title %></option>
+    <% }) %>
+  </select>
+  <button type="submit" class="button">筛选</button>
+  <% if (q || status !== 'all' || postId) { %><a class="button button-ghost" href="/admin/comments">清除</a><% } %>
+</form>
+
+<% if (!comments.length) { %>
+<div class="panel empty-state"><p>没有匹配的评论。</p></div>
+<% } else { %>
+<div class="comment-admin-list">
+  <% comments.forEach(function (c) { %>
+  <article class="panel comment-admin" id="comment-<%= c.id %>">
+    <header class="comment-admin-head">
+      <div>
+        <b><%= c.nick %></b>
+        <span class="muted">评论于 <a href="/admin/posts/<%= c.post_id %>/preview" target="_blank" rel="noopener"><%= c.post_title %></a></span>
+      </div>
+      <div class="comment-admin-meta">
+        <span class="badge badge-<%= c.status %>"><%= c.status === 'published' ? '公开' : c.status === 'spam' ? '垃圾' : '回收站' %></span>
+        <% if (c.replies) { %><span class="badge badge-draft"><%= c.replies %> 条回复</span><% } %>
+        <time datetime="<%= c.created_at %>"><%= helpers.formatDate(c.created_at, 'datetime') %></time>
+      </div>
+    </header>
+    <div class="comment-admin-body"><%= c.body %></div>
+    <details class="comment-admin-details">
+      <summary>邮箱与来源</summary>
+      <p>邮箱：<code><%= c.mail || '未提供' %></code></p>
+      <p>页面：<code><%= c.post_slug %></code> · 父评论：<%= c.parent_id || '无' %></p>
+    </details>
+    <div class="comment-admin-actions">
+      <% if (c.status !== 'published') { %>
+      <form method="post" action="/admin/comments/<%= c.id %>/status"><input type="hidden" name="_csrf" value="<%= csrf %>" /><input type="hidden" name="status" value="published" /><button class="button button-small" type="submit">恢复公开</button></form>
+      <% } %>
+      <% if (c.status !== 'spam') { %>
+      <form method="post" action="/admin/comments/<%= c.id %>/status"><input type="hidden" name="_csrf" value="<%= csrf %>" /><input type="hidden" name="status" value="spam" /><button class="button button-small" type="submit">标记垃圾</button></form>
+      <% } %>
+      <% if (c.status !== 'trashed') { %>
+      <form method="post" action="/admin/comments/<%= c.id %>/status" data-confirm="将这条评论及其回复移入回收站？"><input type="hidden" name="_csrf" value="<%= csrf %>" /><input type="hidden" name="status" value="trashed" /><button class="button button-small" type="submit">移入回收站</button></form>
+      <% } else { %>
+      <form method="post" action="/admin/comments/<%= c.id %>/delete" data-confirm="永久删除这条评论及其全部回复？"><input type="hidden" name="_csrf" value="<%= csrf %>" /><input type="hidden" name="permanent" value="1" /><button class="button button-small button-danger" type="submit">永久删除</button></form>
+      <% } %>
+      <details class="reply-box">
+        <summary>回复</summary>
+        <form method="post" action="/admin/comments/<%= c.id %>/reply">
+          <input type="hidden" name="_csrf" value="<%= csrf %>" />
+          <label class="sr-only" for="reply-<%= c.id %>">回复内容</label>
+          <textarea id="reply-<%= c.id %>" name="body" rows="3" required maxlength="2000"></textarea>
+          <button class="button-primary button-small" type="submit">发送回复</button>
+        </form>
+      </details>
+    </div>
+  </article>
+  <% }) %>
+</div>
+<% } %>
+
+<%- include('partials/foot') %>

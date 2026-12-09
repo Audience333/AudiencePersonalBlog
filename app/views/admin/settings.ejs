@@ -1,0 +1,57 @@
+<%- include('partials/head') %>
+
+<div class="page-head">
+  <div><h1>站点设置</h1><p class="muted">保存后立即生效，不需要构建或重启。</p></div>
+</div>
+
+<form method="post" action="/admin/settings" class="settings-form">
+  <input type="hidden" name="_csrf" value="<%= csrf %>" />
+
+  <section class="panel">
+    <h2 class="panel-title">基本信息</h2>
+    <div class="form-grid">
+      <div class="field"><label for="s-title">站名</label><input id="s-title" type="text" name="title" value="<%= settings.title %>" maxlength="200" /></div>
+      <div class="field"><label for="s-subtitle">格言</label><input id="s-subtitle" type="text" name="subtitle" value="<%= settings.subtitle %>" maxlength="200" /></div>
+    </div>
+    <div class="field"><label for="s-description">简介</label><textarea id="s-description" name="description" rows="2" maxlength="500"><%= settings.description %></textarea></div>
+    <div class="form-grid">
+      <div class="field"><label for="s-author">作者</label><input id="s-author" type="text" name="author" value="<%= settings.author %>" maxlength="60" /></div>
+      <div class="field"><label for="s-avatar">头像路径</label><input id="s-avatar" type="text" name="avatar" value="<%= settings.avatar %>" maxlength="300" /></div>
+    </div>
+    <div class="form-grid">
+      <div class="field"><label for="s-icp">备案号</label><input id="s-icp" type="text" name="icp" value="<%= settings.icp %>" placeholder="留空则页脚不显示" maxlength="100" /></div>
+      <div class="field"><label for="s-footer">页脚说明</label><input id="s-footer" type="text" name="footer_note" value="<%= settings.footer_note %>" maxlength="200" /></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">首页</h2>
+    <div class="form-grid">
+      <div class="field"><label for="s-hero-label">精选标签</label><input id="s-hero-label" type="text" name="hero_label" value="<%= settings.hero_label %>" maxlength="80" /></div>
+      <div class="field"><label for="s-hero-title">首页大标题</label><input id="s-hero-title" type="text" name="hero_title" value="<%= settings.hero_title %>" placeholder="留空使用站名" maxlength="120" /></div>
+    </div>
+    <div class="field"><label for="s-hero-text">首页说明</label><textarea id="s-hero-text" name="hero_text" rows="2" maxlength="500" placeholder="留空使用简介"><%= settings.hero_text %></textarea></div>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">导航</h2>
+    <div class="field">
+      <label for="s-nav">导航项（JSON）</label>
+      <textarea id="s-nav" name="nav" rows="8" spellcheck="false" class="code-input"><%= navJson %></textarea>
+      <p class="field-help">每项包含 label 与 url，例如 {"label":"文章","url":"/categories/文章/"}。</p>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">评论</h2>
+    <div class="check-row"><label><input type="checkbox" name="comments_enabled" value="1" <%= settings.comments_enabled === '1' ? 'checked' : '' %> /> 允许访客评论</label></div>
+    <div class="field"><label for="s-comment-intro">评论说明</label><textarea id="s-comment-intro" name="comment_intro" rows="2" maxlength="300"><%= settings.comment_intro %></textarea></div>
+  </section>
+
+  <div class="sticky-actions">
+    <button type="submit" class="button-primary">保存设置</button>
+    <span class="muted">修改会直接写入数据库并立即生效。</span>
+  </div>
+</form>
+
+<%- include('partials/foot') %>

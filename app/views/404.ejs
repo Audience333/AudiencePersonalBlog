@@ -1,0 +1,19 @@
+<%- include('partials/site-head', { pageClass: 'page-404', post: null }) %>
+
+<section class="card page-header">
+  <p class="hero-label">ERROR · 404</p>
+  <h1 class="page-title">没有找到这个页面</h1>
+  <p class="page-meta">链接可能已经变更，或者内容尚未发布。</p>
+</section>
+
+<section class="card article-card">
+  <div class="empty-state">
+    <p>你可以回到首页、浏览归档，或使用右上角搜索。</p>
+    <p class="empty-actions">
+      <a class="button-primary" href="/">返回首页</a>
+      <a class="button-secondary" href="/archives/">查看归档</a>
+    </p>
+  </div>
+</section>
+
+<%- include('partials/site-foot') %>

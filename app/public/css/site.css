@@ -1,0 +1,164 @@
+/* =========================================================
+   audience.ink · 动态站点排版与评论
+   在原有档案视觉上提升可读性与交互状态
+   ========================================================= */
+
+:root {
+  --text-3: #67665f;
+  --text-4: #8b8981;
+  --measure: 720px;
+  --danger: #a3342f;
+}
+
+html { scroll-padding-top: 24px; }
+body { font-size: 15px; line-height: 1.8; }
+
+.container { padding-top: 20px; }
+
+/* 导航 */
+.site-nav a { font-size: 13px; }
+.site-tagline { font-size: 12px; }
+
+/* 侧栏 */
+.section-title { font-size: 11px; color: var(--text-4); }
+.about-name { font-size: 15px; }
+.about-desc { font-size: 12.5px; color: var(--text-3); }
+.stats b { font-size: 18px; }
+.stats span { font-size: 11px; color: var(--text-3); }
+.pill { font-size: 12px; }
+.side-text b { font-size: 13px; }
+.side-text span { font-size: 11.5px; color: var(--text-3); }
+.side-more { margin: 10px 0 0; font-size: 11.5px; text-align: right; }
+.side-more a { color: var(--text-3); text-decoration: none; }
+.side-more a:hover { color: var(--accent); }
+
+/* 首页 */
+.hero { padding: 34px 38px; }
+.hero-label { font-size: 11px; }
+.hero-title { font-size: 30px; line-height: 1.3; }
+.hero-meta { font-size: 12px; color: var(--text-3); margin-bottom: 12px; }
+.hero-excerpt { font-size: 15px; color: var(--text-2); max-width: 64ch; }
+
+.featured-card { padding: 24px 28px; }
+.featured-title { margin: 6px 0 6px; font-size: 21px; font-weight: 500; line-height: 1.45; }
+.featured-title a { color: var(--text-1); text-decoration: none; }
+.featured-title a:hover { color: var(--accent); }
+.featured-summary { margin: 10px 0 0; font-size: 14.5px; color: var(--text-2); max-width: 66ch; }
+.featured-more { margin: 12px 0 0; font-size: 13px; }
+.featured-more a { color: var(--accent); text-decoration: none; }
+
+.post-cards { gap: 14px; }
+.post-card { padding: 22px 26px; }
+.post-no { font-size: 11px; color: var(--text-4); }
+.post-card-title { font-size: 17px; }
+.post-card-summary { margin: 6px 0 10px; font-size: 14px; line-height: 1.75; color: var(--text-2); }
+.post-card-meta { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 0; font-size: 11.5px; color: var(--text-3); }
+.post-card-meta a { color: var(--text-3); text-decoration: none; }
+.post-card-meta a:hover { color: var(--accent); }
+.group-title { font-size: 11px; }
+
+/* 分页 */
+.pager { font-size: 12px; }
+.pager-pages { display: inline-flex; align-items: center; gap: 6px; }
+.pager-pages a, .pager-current { min-width: 26px; padding: 2px 6px; text-align: center; border-radius: 6px; text-decoration: none; }
+.pager-pages a { color: var(--text-3); }
+.pager-pages a:hover { background: var(--accent-soft); color: var(--accent); }
+.pager-current { background: var(--accent); color: #fff; }
+.pager-gap { color: var(--text-4); }
+
+/* 页面头 */
+.page-header, .post-header { padding: 32px 36px; }
+.page-title, .post-title { font-size: 28px; }
+.page-meta, .post-meta { font-size: 12px; color: var(--text-3); }
+
+/* 正文 */
+.article-card { padding: 28px 34px; }
+.prose { font-size: 16px; line-height: 1.85; color: var(--text-2); }
+.prose h1 { font-size: 26px; }
+.prose h2 { font-size: 21px; margin: 2em 0 0.7em; padding-bottom: 6px; border-bottom: 1px solid var(--divider); }
+.prose h3 { font-size: 18px; margin: 1.7em 0 0.5em; }
+.prose h4 { font-size: 16px; }
+.prose p { margin: 0 0 1.25em; }
+.prose ul, .prose ol { padding-left: 1.5em; }
+.prose li { margin: 0.35em 0; }
+.prose blockquote { font-size: 15px; }
+.prose code { font-size: 13px; }
+.prose pre { font-size: 13px; padding: 16px 18px; }
+.prose th, .prose td { font-size: 13.5px; }
+.prose img { border-radius: 10px; }
+.prose figcaption { font-size: 12px; }
+.prose a { border-bottom-color: var(--accent-border); }
+
+.post-toc a { font-size: 12.5px; color: var(--text-3); white-space: normal; }
+.post-toc .toc-level-3 a { padding-left: 14px; }
+.post-toc .toc-level-2 a { color: var(--text-2); }
+.post-license p { font-size: 11.5px; color: var(--text-3); }
+.post-tags .pill { font-size: 12px; }
+.post-nav-item b { font-size: 15px; }
+.post-nav-item span { font-size: 11px; }
+
+/* 评论 */
+.comments { padding: 24px 28px; }
+.comment-count { color: var(--text-4); font-size: 11px; margin-left: 4px; }
+.comment-intro { max-width: var(--measure); margin: 0 auto 18px; font-size: 12.5px; color: var(--text-3); }
+.comment-list, .comment-children { list-style: none; margin: 0 auto; padding: 0; max-width: var(--measure); }
+.comment-children { margin-top: 12px; padding-left: 18px; border-left: 1px solid var(--divider); }
+.comment { padding: 14px 0; border-top: 1px solid var(--divider); }
+.comment-list > .comment:first-child { border-top: 0; }
+.comment-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.comment-avatar { width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 500; }
+.comment-nick { font-size: 13px; font-weight: 500; color: var(--text-1); }
+.comment-head time { font-size: 11px; color: var(--text-4); }
+.comment-body { margin: 8px 0 0 32px; font-size: 14px; line-height: 1.8; color: var(--text-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.comment-actions { margin: 6px 0 0 32px; }
+.comment-reply { border: 0; background: transparent; padding: 2px 0; color: var(--text-4); font-size: 11.5px; cursor: pointer; }
+.comment-reply:hover { color: var(--accent); }
+
+.comment-form { max-width: var(--measure); margin: 22px auto 0; padding-top: 20px; border-top: 1px solid var(--divider); }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.comment-form label { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; font-size: 12px; color: var(--text-3); }
+.comment-form input, .comment-form textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--card, #fffefb); color: var(--text-1); font: inherit; font-size: 14px; }
+.comment-form input:focus, .comment-form textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent-border); }
+.comment-form textarea { min-height: 110px; resize: vertical; }
+.form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.form-help { font-size: 11.5px; color: var(--text-4); }
+.form-error { max-width: var(--measure); margin: 0 auto 12px; padding: 8px 12px; border-radius: 8px; background: #fbeceb; color: var(--danger); font-size: 12.5px; }
+.reply-note { margin: 0 0 10px; font-size: 12px; color: var(--accent); }
+.reply-note button { border: 0; background: transparent; color: var(--text-3); text-decoration: underline; cursor: pointer; }
+.honeypot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.button-primary, .button-secondary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 8px 14px; border-radius: 8px; font-size: 13px; text-decoration: none; cursor: pointer;
+}
+.button-primary { background: var(--accent); color: #fff; border: 1px solid var(--accent); }
+.button-primary:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
+.button-secondary { background: transparent; color: var(--text-2); border: 1px solid var(--border); }
+.button-secondary:hover { border-color: var(--accent-border); color: var(--accent); }
+
+/* 空状态与归档 */
+.empty-state { color: var(--text-3); font-size: 14px; }
+.empty-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.archive-nav { padding: 18px 20px; }
+.archive-months { display: flex; flex-wrap: wrap; gap: 8px; }
+.archive-months .pill.is-active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+.archive-months .pill span { color: var(--text-4); }
+
+.preview-banner { margin-bottom: 16px; padding: 10px 14px; border-radius: 8px; background: #fff4d6; color: #6b4b00; font-size: 12.5px; }
+
+/* 响应式 */
+@media (max-width: 899px) {
+  .post-card { padding: 18px 20px; }
+  .hero, .page-header, .post-header { padding: 26px; }
+  .article-card { padding: 22px 20px; }
+  .comment-body, .comment-actions { margin-left: 0; }
+}
+@media (max-width: 639px) {
+  body { font-size: 15px; }
+  .hero-title { font-size: 26px; }
+  .page-title, .post-title { font-size: 24px; }
+  .prose { font-size: 15.5px; }
+  .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .comment-children { padding-left: 10px; }
+  .post-card-meta { font-size: 11px; }
+}

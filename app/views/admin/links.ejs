@@ -1,0 +1,90 @@
+<%- include('partials/head') %>
+
+<div class="page-head">
+  <div><h1>友链</h1><p class="muted">保存后立即出现在主站侧栏和友链页。</p></div>
+</div>
+
+<section class="panel">
+  <h2 class="panel-title">新增分组</h2>
+  <form class="inline-form-row" method="post" action="/admin/links/groups">
+    <input type="hidden" name="_csrf" value="<%= csrf %>" />
+    <div class="field"><label for="g-name">分组名</label><input id="g-name" type="text" name="name" required maxlength="60" placeholder="友情链接" /></div>
+    <div class="field"><label for="g-desc">描述</label><input id="g-desc" type="text" name="description" maxlength="200" /></div>
+    <button class="button-primary" type="submit">添加分组</button>
+  </form>
+</section>
+
+<% if (!groups.length) { %>
+<div class="panel empty-state"><p>还没有友链分组。</p></div>
+<% } %>
+
+<% groups.forEach(function (group) { %>
+<section class="panel link-group-admin">
+  <div class="panel-head">
+    <div>
+      <h2><%= group.name %></h2>
+      <p class="muted"><%= group.description || '未填写描述' %> · <%= group.links.length %> 条</p>
+    </div>
+    <details class="inline-details">
+      <summary class="button button-small">编辑分组</summary>
+      <form class="stack-form" method="post" action="/admin/links/groups/<%= group.id %>">
+        <input type="hidden" name="_csrf" value="<%= csrf %>" />
+        <div class="field"><label for="g-<%= group.id %>-name">分组名</label><input id="g-<%= group.id %>-name" type="text" name="name" value="<%= group.name %>" required /></div>
+        <div class="field"><label for="g-<%= group.id %>-desc">描述</label><input id="g-<%= group.id %>-desc" type="text" name="description" value="<%= group.description %>" /></div>
+        <button class="button-primary button-small" type="submit">保存分组</button>
+      </form>
+    </details>
+  </div>
+
+  <details class="add-link-box">
+    <summary class="button button-small">＋ 添加友链</summary>
+    <form class="stack-form" method="post" action="/admin/links">
+      <input type="hidden" name="_csrf" value="<%= csrf %>" />
+      <input type="hidden" name="group_id" value="<%= group.id %>" />
+      <div class="field"><label for="l-<%= group.id %>-name">名称</label><input id="l-<%= group.id %>-name" type="text" name="name" required maxlength="100" /></div>
+      <div class="field"><label for="l-<%= group.id %>-url">链接</label><input id="l-<%= group.id %>-url" type="url" name="url" required placeholder="https://" /></div>
+      <div class="field"><label for="l-<%= group.id %>-avatar">头像</label><input id="l-<%= group.id %>-avatar" type="text" name="avatar" placeholder="https://… 或 /img/…" /></div>
+      <div class="field"><label for="l-<%= group.id %>-descr">描述</label><input id="l-<%= group.id %>-descr" type="text" name="description" maxlength="200" /></div>
+      <button class="button-primary button-small" type="submit">添加</button>
+    </form>
+  </details>
+
+  <% if (!group.links.length) { %>
+  <p class="empty-state">这个分组还没有友链。</p>
+  <% } else { %>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>名称</th><th>链接</th><th>描述</th><th>操作</th></tr></thead>
+      <tbody>
+        <% group.links.forEach(function (l) { %>
+        <tr>
+          <td><b><%= l.name %></b></td>
+          <td class="truncate"><a href="<%= l.url %>" target="_blank" rel="noopener noreferrer"><%= l.url %></a></td>
+          <td><%= l.description %></td>
+          <td class="row-actions">
+            <details class="inline-details">
+              <summary>编辑</summary>
+              <form class="stack-form" method="post" action="/admin/links/<%= l.id %>">
+                <input type="hidden" name="_csrf" value="<%= csrf %>" />
+                <div class="field"><label for="l-<%= l.id %>-name">名称</label><input id="l-<%= l.id %>-name" type="text" name="name" value="<%= l.name %>" required /></div>
+                <div class="field"><label for="l-<%= l.id %>-url">链接</label><input id="l-<%= l.id %>-url" type="url" name="url" value="<%= l.url %>" required /></div>
+                <div class="field"><label for="l-<%= l.id %>-avatar">头像</label><input id="l-<%= l.id %>-avatar" type="text" name="avatar" value="<%= l.avatar %>" /></div>
+                <div class="field"><label for="l-<%= l.id %>-descr">描述</label><input id="l-<%= l.id %>-descr" type="text" name="description" value="<%= l.description %>" /></div>
+                <button class="button-primary button-small" type="submit">保存</button>
+              </form>
+            </details>
+            <form method="post" action="/admin/links/<%= l.id %>/delete" data-confirm="删除这条友链？">
+              <input type="hidden" name="_csrf" value="<%= csrf %>" />
+              <button class="link-button danger" type="submit">删除</button>
+            </form>
+          </td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <% } %>
+</section>
+<% }) %>
+
+<%- include('partials/foot') %>

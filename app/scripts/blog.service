@@ -1,0 +1,18 @@
+[Unit]
+Description=Audience dynamic blog (Express + SQLite)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/srv/blog/app
+EnvironmentFile=/srv/blog/app/.env
+ExecStart=/usr/bin/node /srv/blog/app/server.js
+Restart=always
+RestartSec=3
+User=personalblog
+Group=personalblog
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

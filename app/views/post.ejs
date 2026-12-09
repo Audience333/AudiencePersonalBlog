@@ -1,0 +1,109 @@
+<%- include('partials/site-head', { pageClass: 'page-post' }) %>
+
+<nav class="crumb" aria-label="面包屑">
+  <a href="/">首页</a>
+  <span aria-hidden="true">/</span>
+  <% if (post.category_name) { %><a href="/categories/<%= encodeURIComponent(post.category_slug) %>/"><%= post.category_name %></a><span aria-hidden="true">/</span><% } %>
+  <span class="crumb-current"><%= post.archive_id || ('A-' + String(post.id).padStart(3, '0')) %></span>
+</nav>
+
+<header class="card post-header">
+  <p class="hero-label">ARCHIVE · <%= post.archive_id || ('A-' + String(post.id).padStart(3, '0')) %></p>
+  <h1 class="post-title"><%= post.title %></h1>
+  <p class="post-meta">
+    <time datetime="<%= post.published_at %>"><%= helpers.formatDate(post.published_at) %></time>
+    <% if (post.category_name) { %><span aria-hidden="true">·</span><span><%= post.category_name %></span><% } %>
+    <span aria-hidden="true">·</span><span><%= rendered.words %> 字</span>
+    <span aria-hidden="true">·</span><span><%= rendered.minutes %> 分钟</span>
+  </p>
+</header>
+
+<article class="card article-card">
+  <% if (showToc) { %>
+  <nav class="post-toc" aria-label="目录">
+    <h2 class="section-title">目录</h2>
+    <ol>
+      <% rendered.toc.forEach(function (item) { %>
+      <li class="toc-level-<%= item.level %>"><a href="#<%= item.id %>"><%= item.text %></a></li>
+      <% }) %>
+    </ol>
+  </nav>
+  <div class="divider"></div>
+  <% } %>
+
+  <div class="prose" id="post-body">
+    <%- rendered.html %>
+  </div>
+
+  <% if (post.tags.length) { %>
+  <div class="divider"></div>
+  <div class="post-tags" aria-label="标签">
+    <% post.tags.forEach(function (tag) { %>
+    <a class="pill" href="/tags/<%= encodeURIComponent(tag.slug) %>/">#<%= tag.name %></a>
+    <% }) %>
+  </div>
+  <% } %>
+
+  <div class="divider"></div>
+  <footer class="post-license">
+    <p>© <%= site.author %> · <%= helpers.formatDate(post.published_at) %> · 本文采用
+      <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a> 许可协议
+    </p>
+  </footer>
+</article>
+
+<% if (prev || nextPost) { %>
+<nav class="post-nav" aria-label="相邻文章">
+  <% if (prev) { %>
+  <a class="card post-nav-item" href="<%= prev.href %>"><span>← 上一篇</span><b><%= prev.title %></b></a>
+  <% } %>
+  <% if (nextPost) { %>
+  <a class="card post-nav-item is-next" href="<%= nextPost.href %>"><span>下一篇 →</span><b><%= nextPost.title %></b></a>
+  <% } %>
+</nav>
+<% } %>
+
+<% if (post.allow_comments && site.comments_enabled === '1') { %>
+<section class="card comments" id="comments">
+  <h2 class="section-title">评论 <span class="comment-count"><%= commentCount %></span></h2>
+  <p class="comment-intro"><%= site.comment_intro %></p>
+
+  <% if (comments.length) { %>
+  <ul class="comment-list">
+    <% comments.forEach(function (comment) { %>
+    <%- include('partials/comment', { comment: comment, commentDepth: 0 }) %>
+    <% }) %>
+  </ul>
+  <% } else { %>
+  <p class="empty-state">还没有评论，欢迎留下第一条。</p>
+  <% } %>
+
+  <% if (commentError) { %><p class="form-error" role="alert"><%= commentError %></p><% } %>
+  <form class="comment-form" id="comment-form" method="post" action="/comments">
+    <input type="hidden" name="_csrf" value="<%= csrf %>" />
+    <input type="hidden" name="post_id" value="<%= post.id %>" />
+    <input type="hidden" name="parent_id" id="comment-parent" value="" />
+    <p class="reply-note" id="comment-reply-note" hidden><span></span> <button type="button" id="comment-reply-cancel" hidden>取消回复</button></p>
+    <div class="form-grid">
+      <label>昵称
+        <input type="text" name="nick" maxlength="40" required autocomplete="nickname" value="<%= commentValues.nick || '' %>" />
+      </label>
+      <label>邮箱（不会公开）
+        <input type="email" name="mail" maxlength="120" required autocomplete="email" value="<%= commentValues.mail || '' %>" />
+      </label>
+    </div>
+    <label>评论
+      <textarea name="body" id="comment-body" rows="5" maxlength="2000" required placeholder="写下你的想法…"></textarea>
+    </label>
+    <div class="honeypot" aria-hidden="true">
+      <label>网站<input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="button-primary">发表评论</button>
+      <span class="form-help">昵称与邮箱为必填，提交后立即发布。</span>
+    </div>
+  </form>
+</section>
+<% } %>
+
+<%- include('partials/site-foot') %>

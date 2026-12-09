@@ -1,0 +1,47 @@
+      </main>
+    </div>
+    <footer class="site-footer">
+      <p class="footer-line">
+        <span>© <%= year %> <%= site.author %></span>
+        <% if (site.icp) { %>
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer"><%= site.icp %></a>
+        <% } %>
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <a href="/archives/">归档</a>
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <a href="/link/">友链</a>
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <a href="/atom.xml">RSS</a>
+      </p>
+      <p class="footer-sub"><%= site.footer_note %></p>
+    </footer>
+  </div>
+
+  <div class="search-layer" id="search-layer" hidden>
+    <div class="search-panel" role="dialog" aria-modal="true" aria-label="站内检索">
+      <div class="search-head">
+        <span>站内检索</span>
+        <button class="search-close" id="search-close" type="button">关闭 ESC</button>
+      </div>
+      <div class="search-input-row">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+          <circle cx="6" cy="6" r="4.25" stroke="currentColor" stroke-width="1.1"></circle>
+          <path d="M9.2 9.2L12.4 12.4" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"></path>
+        </svg>
+        <input id="search-input" type="search" placeholder="输入标题或正文关键词" autocomplete="off" spellcheck="false" aria-label="检索关键词" />
+      </div>
+      <div class="search-status" id="search-status" aria-live="polite">输入关键词开始检索</div>
+      <ol class="search-results" id="search-results"></ol>
+      <div class="search-foot">
+        <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
+        <span><kbd>Enter</kbd> 打开</span>
+        <span><kbd>Esc</kbd> 关闭</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/audience.js?v=3.0.0" data-search-index="/search.xml" defer></script>
+  <script src="/js/site.js?v=3.0.0" defer></script>
+</body>
+</html>

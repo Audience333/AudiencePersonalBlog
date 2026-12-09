@@ -1,0 +1,71 @@
+<%- include('partials/head') %>
+
+<div class="page-head">
+  <div><h1>备份与记录</h1><p class="muted">数据库备份用于内容恢复；媒体文件由服务器目录备份覆盖。</p></div>
+  <div class="page-actions">
+    <form method="post" action="/admin/system/backup"><input type="hidden" name="_csrf" value="<%= csrf %>" /><button class="button-primary" type="submit">立即备份数据库</button></form>
+  </div>
+</div>
+
+<div class="stat-grid">
+  <div class="stat-card"><span><%= (status.dbSize / 1024).toFixed(0) %> KB</span><label>数据库</label></div>
+  <div class="stat-card"><span><%= (status.uploadsSize / 1024 / 1024).toFixed(1) %> MB</span><label>媒体文件</label></div>
+  <div class="stat-card"><span><%= Math.round(status.uptime / 60) %> 分钟</span><label>运行时长</label></div>
+  <div class="stat-card"><span><%= status.node %></span><label>Node</label></div>
+</div>
+
+<section class="panel">
+  <h2 class="panel-title">数据库备份</h2>
+  <% if (!backups.length) { %>
+  <p class="empty-state">还没有备份。建议在修改结构或批量导入前创建一次。</p>
+  <% } else { %>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>文件</th><th>大小</th><th>时间</th><th>操作</th></tr></thead>
+      <tbody>
+        <% backups.forEach(function (b) { %>
+        <tr>
+          <td><code><%= b.name %></code></td>
+          <td><%= (b.size / 1024).toFixed(1) %> KB</td>
+          <td class="nowrap"><%= helpers.formatDate(b.mtime, 'datetime') %></td>
+          <td class="row-actions">
+            <a href="/admin/system/backups/<%= encodeURIComponent(b.name) %>">下载</a>
+            <form method="post" action="/admin/system/backups/<%= encodeURIComponent(b.name) %>/delete" data-confirm="删除这个备份？">
+              <input type="hidden" name="_csrf" value="<%= csrf %>" />
+              <button class="link-button danger" type="submit">删除</button>
+            </form>
+          </td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <% } %>
+  <p class="field-help">数据库路径：<code><%= status.dbPath %></code></p>
+</section>
+
+<section class="panel">
+  <h2 class="panel-title">最近操作</h2>
+  <% if (!logs.length) { %>
+  <p class="empty-state">还没有审计记录。</p>
+  <% } else { %>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>时间</th><th>操作者</th><th>动作</th><th>对象</th><th>详情</th></tr></thead>
+      <tbody>
+        <% logs.forEach(function (log) { %>
+        <tr>
+          <td class="nowrap"><%= helpers.formatDate(log.created_at, 'datetime') %></td>
+          <td><%= log.username || '访客' %></td>
+          <td><code><%= log.action %></code></td>
+          <td><%= log.target_type ? log.target_type + (log.target_id ? ':' + log.target_id : '') : '—' %></td>
+          <td class="truncate"><%= log.detail %></td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <% } %>
+</section>
+
+<%- include('partials/foot') %>

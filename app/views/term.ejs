@@ -1,0 +1,22 @@
+<%- include('partials/site-head', { pageClass: 'page-term', post: null }) %>
+
+<header class="card page-header">
+  <p class="hero-label"><%= termType %></p>
+  <h1 class="page-title"><%= termName %></h1>
+  <p class="page-meta">共 <%= total %> 篇</p>
+</header>
+
+<section class="post-group">
+  <h2 class="group-title">档案列表</h2>
+  <% if (!posts.length) { %>
+  <p class="empty-state">这个栏目还没有公开内容。</p>
+  <% } else { %>
+  <div class="post-cards">
+    <% posts.forEach(function (post) { %>
+    <%- include('partials/post-card', { post: post }) %>
+    <% }) %>
+  </div>
+  <% } %>
+</section>
+
+<%- include('partials/site-foot') %>
