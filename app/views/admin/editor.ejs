@@ -15,8 +15,8 @@
   </div>
   <div class="editor-actions">
     <% if (post) { %><a class="button" href="/admin/posts/<%= post.id %>/preview" target="_blank" rel="noopener">打开预览</a><% } %>
-    <button type="submit" form="editor-form" name="status" value="draft" class="button">保存草稿</button>
-    <button type="submit" form="editor-form" name="status" value="published" class="button-primary"><%= post && post.status === 'published' ? '更新线上' : '发布' %></button>
+    <button type="submit" form="editor-form" name="intent" value="draft" class="button">保存草稿</button>
+    <button type="submit" form="editor-form" name="intent" value="publish" class="button-primary"><%= post && post.status === 'published' ? '更新线上' : '发布' %></button>
   </div>
 </div>
 
@@ -53,12 +53,12 @@
       </div>
       <div class="field">
         <label for="f-slug">Slug</label>
-        <% if (post) { %>
+        <% if (post && post.status === 'published') { %>
         <input id="f-slug" type="text" value="<%= p.slug %>" readonly />
-        <p class="field-help">已发布地址保持不变；重命名需要单独迁移。</p>
+        <p class="field-help">已发布地址保持不变；如需修改请先转为草稿。</p>
         <% } else { %>
         <input id="f-slug" type="text" name="slug" required pattern="[a-z0-9][a-z0-9-]*" placeholder="my-new-post" value="<%= p.slug || '' %>" />
-        <p class="field-help">小写字母、数字和连字符。</p>
+        <p class="field-help">小写字母、数字和连字符；草稿可随时修改。</p>
         <% } %>
       </div>
       <div class="field">
@@ -72,10 +72,11 @@
       <div class="field">
         <label for="f-status">状态</label>
         <select id="f-status" name="status">
-          <option value="draft" <%= statusValue === 'draft' ? 'selected' : '' %>>草稿（不公开）</option>
+          <option value="draft" <%= statusValue === 'draft' || statusValue === 'trashed' ? 'selected' : '' %>>草稿（不公开）</option>
           <option value="published" <%= statusValue === 'published' ? 'selected' : '' %>>已发布</option>
           <option value="scheduled" <%= statusValue === 'scheduled' ? 'selected' : '' %>>定时</option>
         </select>
+        <p class="field-help">点“发布”应用所选状态；选“定时”则到发布时间后自动上线。</p>
       </div>
       <div class="check-row">
         <label><input type="checkbox" name="featured" value="1" <%= p.featured ? 'checked' : '' %> /> 首页精选</label>

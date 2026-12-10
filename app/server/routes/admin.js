@@ -5,7 +5,7 @@ import { changePassword, listSessions, login, logout, requireAuth, revokeOtherSe
 import {
   allContacts, autosavePost, categoriesWithCounts, dashboardStats, deleteCommentSubtree, deletePostHard,
   getComment, getPage, getPostById, groupedLinks, listAdminPosts, listCommentsAdmin, listPages, neighbors,
-  PAGES, revisionsFor, savePage, savePost, setCommentStatus, setPostStatus, tagsWithCounts,
+  PAGES, POST_STATUS, revisionsFor, savePage, savePost, setCommentStatus, setPostStatus, tagsWithCounts,
 } from "../content.js";
 import { allSettings, invalidateSettings, navItems, setSetting } from "../settings.js";
 import { renderMarkdown } from "../markdown.js";
@@ -25,6 +25,20 @@ function flash(req) {
 
 function view(res, name, data = {}) {
   return res.render(`admin/${name}`, { csrf: res.locals.csrf, ...data });
+}
+
+function pickValue(value) {
+  return Array.isArray(value) ? value.filter((v) => v !== undefined && v !== "").pop() : value;
+}
+
+// 表单同时存在状态下拉与提交按钮时，明确区分“保存草稿”和“发布”
+function resolveStatus(body = {}, current = "draft") {
+  const raw = pickValue(body.status);
+  const intent = pickValue(body.intent);
+  let status = POST_STATUS.includes(raw) ? raw : current;
+  if (intent === "draft") status = "draft";
+  else if (intent === "publish") status = raw === "scheduled" ? "scheduled" : "published";
+  return POST_STATUS.includes(status) ? status : current;
 }
 
 function editorView(res, { post = null, err = "", ok = "", importOpen = false, title = "编辑文章" }) {
@@ -94,12 +108,19 @@ router.post("/posts", (req, res, next) => {
       tags: splitList(req.body.tags),
       featured: req.body.featured === "1",
       allow_comments: req.body.allow_comments === "1",
-      status: req.body.status || "draft",
+      status: resolveStatus(req.body, "draft"),
       extra: parseExtra(req.body.extra),
     });
     audit("post_created", { userId: req.user.id, targetType: "post", targetId: post.id, ipHash: ipHash(req) });
     res.redirect(`/admin/posts/${post.id}/edit?ok=${encodeURIComponent(post.status === "published" ? "已发布，前台已生效" : "草稿已保存")}`);
   } catch (err) {
+    if (err.code === "SLUG_CONFLICT") {
+      return editorView(res, {
+        title: "新建文章",
+        err: "slug 已被其他文章使用，请换一个。",
+        post: { ...req.body, tags: splitList(req.body.tags) },
+      });
+    }
     next(err);
   }
 });
@@ -123,12 +144,16 @@ router.post("/posts/:id(\\d+)", (req, res, next) => {
       tags: splitList(req.body.tags),
       featured: req.body.featured === "1",
       allow_comments: req.body.allow_comments === "1",
-      status: req.body.status || "draft",
+      status: resolveStatus(req.body, existing.status),
       extra: parseExtra(req.body.extra),
     });
     audit("post_updated", { userId: req.user.id, targetType: "post", targetId: id, ipHash: ipHash(req) });
     res.redirect(`/admin/posts/${post.id}/edit?ok=${encodeURIComponent(post.status === "published" ? "已更新，前台已生效" : "草稿已保存")}`);
   } catch (err) {
+    if (["SLUG_CONFLICT", "SLUG_LOCKED", "SLUG_INVALID"].includes(err.code)) {
+      const current = getPostById(Number(req.params.id));
+      return editorView(res, { post: current, err: err.message, title: "编辑文章" });
+    }
     next(err);
   }
 });

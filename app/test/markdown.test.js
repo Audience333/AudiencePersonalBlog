@@ -42,6 +42,39 @@ test("导入无 Front Matter 的文件生成草稿信息", () => {
   assert.equal(parsed.warnings.length > 0, true);
 });
 
+test("无 Front Matter 时优先使用正文 H1 作为标题", () => {
+  const parsed = parseMarkdownFile(Buffer.from("# 算法基础——动态规划\n\n正文"), "plain.md");
+  assert.equal(parsed.title, "算法基础——动态规划");
+  assert.equal(parsed.slug, "plain");
+});
+
+test("乱码文件名可修复，并回退到正文标题", () => {
+  const parsed = parseMarkdownFile(Buffer.from("# 算法基础——贪心算法\n\n正文"), "ç®—æ³•åŸºç¡€.md");
+  assert.equal(parsed.title, "算法基础——贪心算法");
+  assert.match(parsed.slug, /^post-\d{8}-[0-9a-f]{4}$/);
+  assert.equal(parsed.warnings.some((w) => w.includes("文件名编码异常")), true);
+});
+
+test("中文文件名生成可用的日期 slug", () => {
+  const parsed = parseMarkdownFile(Buffer.from("只有正文"), "算法基础.md");
+  assert.equal(parsed.title, "算法基础");
+  assert.match(parsed.slug, /^post-\d{8}-[0-9a-f]{4}$/);
+});
+
+test("GBK 编码的 Markdown 可自动解码", () => {
+  // "# 算法\n\n正文" 的 GBK 字节
+  const gbk = Buffer.from([0x23, 0x20, 0xcb, 0xe3, 0xb7, 0xa8, 0x0a, 0x0a, 0xd5, 0xfd, 0xce, 0xc4]);
+  const parsed = parseMarkdownFile(gbk, "gbk-note.md");
+  assert.equal(parsed.title, "算法");
+  assert.equal(parsed.warnings.some((w) => w.includes("GBK")), true);
+});
+
+test("Front Matter 中的乱码标题也会修复", () => {
+  const raw = Buffer.from("---\ntitle: \"ç®—æ³•\"\n---\n\n正文");
+  const parsed = parseMarkdownFile(raw, "title-check.md");
+  assert.equal(parsed.title, "算法");
+});
+
 test("导出与导入往返保留正文和扩展字段", () => {
   const post = {
     title: "往返测试",

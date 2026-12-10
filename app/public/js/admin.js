@@ -137,7 +137,7 @@
     var categoryInput = document.getElementById("f-category");
     var tagsInput = document.getElementById("f-tags");
     var statusSelect = document.getElementById("f-status");
-    var saveDraftButton = form.querySelector('button[name="status"][value="draft"]');
+    var saveDraftButton = form.querySelector('button[name="intent"][value="draft"]');
     var postId = form.getAttribute("data-post-id") || "";
     var isPublished = statusSelect && statusSelect.value === "published";
     var draftKey = postId ? "audience:draft:" + postId : "";

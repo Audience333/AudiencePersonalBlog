@@ -74,6 +74,10 @@ app.use(csrfMiddleware);
 app.use(siteLocals);
 app.use(verifyCsrf);
 
+app.use("/admin", (req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
+  next();
+});
 app.use("/admin", adminRouter);
 app.use(siteRouter);
 

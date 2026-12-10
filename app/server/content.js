@@ -160,11 +160,33 @@ export function savePost(input, { userId = null } = {}) {
   if (input.id) {
     const prev = db.prepare("SELECT * FROM posts WHERE id = ?").get(input.id);
     if (!prev) throw new Error("文章不存在");
+
+    let slug = prev.slug;
+    const requestedSlug = String(input.slug || "").trim().toLowerCase();
+    if (requestedSlug && requestedSlug !== prev.slug) {
+      if (prev.status === "published") {
+        const err = new Error("已发布文章不能直接修改 slug；请先转为草稿或保留现有地址。");
+        err.code = "SLUG_LOCKED";
+        throw err;
+      }
+      if (!/^[a-z0-9][a-z0-9-]*$/.test(requestedSlug)) {
+        const err = new Error("slug 只能包含小写字母、数字和连字符。");
+        err.code = "SLUG_INVALID";
+        throw err;
+      }
+      if (db.prepare("SELECT id FROM posts WHERE slug = ? AND id <> ?").get(requestedSlug, prev.id)) {
+        const err = new Error("slug 已被其他文章使用。");
+        err.code = "SLUG_CONFLICT";
+        throw err;
+      }
+      slug = requestedSlug;
+    }
+
     db.prepare(
-      `UPDATE posts SET title=@title, summary=@summary, body=@body, status=@status, published_at=@published_at,
+      `UPDATE posts SET slug=@slug, title=@title, summary=@summary, body=@body, status=@status, published_at=@published_at,
        category_id=@category_id, featured=@featured, allow_comments=@allow_comments, archive_id=@archive_id,
        cover=@cover, extra=@extra, updated_at=@updated_at, revision=revision+1 WHERE id=@id`,
-    ).run({ ...base, updated_at: t, id: input.id });
+    ).run({ ...base, slug, updated_at: t, id: input.id });
     setPostTags(input.id, tagIds);
     db.prepare(
       "INSERT INTO post_revisions (post_id, revision, title, summary, body, meta, created_at) VALUES (?,?,?,?,?,?,?)",

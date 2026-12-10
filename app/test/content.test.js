@@ -70,6 +70,21 @@ test("评论树与软删除、硬删除", () => {
   assert.equal(db.prepare("SELECT COUNT(*) n FROM comments WHERE post_id=?").get(post.id).n, 0);
 });
 
+test("草稿可以修改 slug，已发布文章不可直接改", () => {
+  const draft = content.savePost({ slug: "slug-before", title: "改 slug", body: "x", status: "draft" });
+  const updated = content.savePost({ id: draft.id, slug: "slug-after", title: "改 slug", body: "x", status: "draft" });
+  assert.equal(updated.slug, "slug-after");
+  const published = content.savePost({ slug: "slug-locked", title: "锁定", body: "x", status: "published" });
+  assert.throws(
+    () => content.savePost({ id: published.id, slug: "slug-changed", title: "锁定", body: "x", status: "published" }),
+    /不能直接修改 slug/,
+  );
+  assert.throws(
+    () => content.savePost({ id: draft.id, slug: "slug-locked", title: "改 slug", body: "x", status: "draft" }),
+    /已被其他文章使用/,
+  );
+});
+
 test("自动保存不改变文章 revision", () => {
   const post = content.getPostBySlugAdmin("first-post");
   const before = post.revision;

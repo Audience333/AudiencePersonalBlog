@@ -52,7 +52,8 @@ WALINE_DB=                   # 仅迁移旧评论时临时指定
 
 - 文章状态：草稿、已发布、定时、回收站；草稿不出现在公开页面、RSS、Sitemap 与搜索中。
 - 已发布文章编辑时，自动保存只保存在本机；点击“更新线上”才替换公开版本。
-- Markdown 导入支持 Front Matter、未知字段保留、slug 冲突提示和相对图片警告；导入只填入编辑器，不保存、不发布。
+- Markdown 导入支持 Front Matter、未知字段保留、slug 冲突提示和相对图片警告；无 Front Matter 时优先读取正文 H1，其次使用文件名，并自动修复乱码文件名与 GBK/UTF-8 编码；导入只填入编辑器，不保存、不发布。
+- 草稿可以修改 slug；已发布文章锁定 slug，避免旧链接失效。“保存草稿”和“发布”使用独立字段，避免状态被覆盖。
 - 文章可导出 `.md`，与导入共用序列化规则。
 - 评论存入 `comments` 表，服务端渲染，支持无 JavaScript 表单提交、回复树、垃圾标记与软删除。
 - 评论迁移：`WALINE_DB=/path/waline.sqlite npm run import -- --comments`，使用 `legacy_id` 保证重复执行不重复导入。
@@ -60,11 +61,11 @@ WALINE_DB=                   # 仅迁移旧评论时临时指定
 ## 测试与验收
 
 ```bash
-npm test                 # 13 项单元测试：Markdown 消毒、导入导出、内容、评论树、定时发布
+npm test                 # 19 项单元测试：Markdown 消毒、导入编码/标题、slug、内容、评论树、定时发布
 BASE_URL=http://127.0.0.1:3001 ADMIN_USERNAME=admin ADMIN_PASSWORD=... node scripts/smoke.js
 ```
 
-`smoke.js` 覆盖登录、CSRF、后台页面、预览、MD 导入、草稿/发布、评论、审核、媒体、设置即时生效、备份与清理，共 45 项。`prod-verify.mjs` 对线上 HTTPS 页面、资源、安全头与评论写入做 29 项检查。它们会创建并删除验收数据，建议只在测试或预发布环境运行。
+`smoke.js` 覆盖登录、CSRF、后台页面、预览、MD 导入、草稿改 slug、发布、评论、审核、媒体、设置即时生效、备份与清理，共 47 项。`prod-verify.mjs` 对线上 HTTPS 页面、资源、安全头与评论写入做 29 项检查。它们会创建并删除验收数据，建议只在测试或预发布环境运行。
 
 ## 生产部署（阿里云 ECS）
 

@@ -115,15 +115,25 @@ res = await request(`/admin/posts/${postId}/autosave`, {
 });
 ok("草稿自动保存", res.status === 200, String(res.status));
 
-// 5. 发布后立即生效
+// 5. 草稿可修正 slug（模拟导入后整理）
 res = await form(`/admin/posts/${postId}`, {
-  _csrf: editCsrf, title: "导入验收文章", body: "## 自动保存\n\n自动保存内容", summary: "验收摘要",
-  category: "文章", tags: "编辑部", status: "published", published_at: "2026-11-01T09:00", allow_comments: "1",
+  _csrf: editCsrf, slug: "import-check-2", title: "导入验收文章", body: "## 自动保存\n\n自动保存内容",
+  summary: "验收摘要", category: "文章", tags: "编辑部", status: "draft", intent: "draft", published_at: "2026-11-01T09:00",
+});
+ok("草稿 slug 可修改", res.status === 302, String(res.status));
+res = await request("/2026/11/01/import-check/");
+ok("旧草稿地址仍不可访问", res.status === 404);
+
+// 6. 发布后立即生效（模拟浏览器同时提交状态下拉与发布按钮）
+res = await form(`/admin/posts/${postId}`, {
+  _csrf: editCsrf, slug: "import-check-2", title: "导入验收文章", body: "## 自动保存\n\n自动保存内容",
+  summary: "验收摘要", category: "文章", tags: "编辑部", status: "draft", intent: "publish",
+  published_at: "2026-11-01T09:00", allow_comments: "1",
 });
 ok("发布操作成功", res.status === 302, String(res.status));
-res = await request("/2026/11/01/import-check/");
+res = await request("/2026/11/01/import-check-2/");
 html = await text(res);
-ok("发布后立即可访问", res.status === 200 && html.includes("自动保存内容"));
+ok("发布后立即可访问", res.status === 200 && html.includes("自动保存内容"), String(res.status));
 
 res = await request(`/admin/posts/${postId}/autosave`, {
   method: "POST",
@@ -133,7 +143,7 @@ res = await request(`/admin/posts/${postId}/autosave`, {
 ok("已发布文章拒绝静默自动改写", res.status === 409, String(res.status));
 
 // 6. 评论提交
-res = await request("/2026/11/01/import-check/");
+res = await request("/2026/11/01/import-check-2/");
 html = await text(res);
 const pubCsrf = csrfFrom(html);
 res = await form("/comments", {
@@ -141,7 +151,7 @@ res = await form("/comments", {
   body: "这是一条验收评论。", website: "",
 });
 ok("提交评论成功并跳转", res.status === 303, String(res.status));
-res = await request("/2026/11/01/import-check/");
+res = await request("/2026/11/01/import-check-2/");
 html = await text(res);
 ok("评论立即显示", html.includes("验收访客") && html.includes("这是一条验收评论。"));
 
@@ -153,13 +163,13 @@ const commentId = Number((html.match(/id="comment-(\d+)"/) || [])[1]);
 ok("获得评论 ID", commentId > 0);
 res = await form(`/admin/comments/${commentId}/reply`, { _csrf: csrf, body: "管理员回复内容。" });
 ok("管理员回复成功", res.status === 302);
-res = await request("/2026/11/01/import-check/");
+res = await request("/2026/11/01/import-check-2/");
 html = await text(res);
 ok("回复公开显示", html.includes("管理员回复内容。"));
 
 res = await form(`/admin/comments/${commentId}/status`, { _csrf: csrf, status: "spam" });
 ok("标记垃圾成功", res.status === 302);
-res = await request("/2026/11/01/import-check/");
+res = await request("/2026/11/01/import-check-2/");
 html = await text(res);
 ok("垃圾评论不再公开", !html.includes("这是一条验收评论。"));
 
@@ -204,7 +214,7 @@ ok("媒体删除成功", res.status === 302);
 // 11. 清理：删除验收文章与评论
 res = await form(`/admin/posts/${postId}/delete`, { _csrf: csrf, permanent: "1" });
 ok("清理验收文章", res.status === 302);
-res = await request("/2026/11/01/import-check/");
+res = await request("/2026/11/01/import-check-2/");
 ok("删除后不可访问", res.status === 404);
 
 console.log(`\n通过 ${results.length} 项验收。`);
