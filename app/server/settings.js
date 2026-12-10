@@ -7,6 +7,8 @@ const DEFAULTS = {
   author: "观众",
   avatar: "/img/avatar.jpg",
   icp: "",
+  police_icp: "",
+  police_icp_url: "",
   footer_note: "audience.ink · Express / SQLite",
   nav: JSON.stringify([
     { label: "文章", url: "/categories/文章/" },

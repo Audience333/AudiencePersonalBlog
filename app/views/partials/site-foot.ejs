@@ -5,7 +5,17 @@
         <span>© <%= year %> <%= site.author %></span>
         <% if (site.icp) { %>
         <span class="footer-sep" aria-hidden="true">·</span>
-        <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer"><%= site.icp %></a>
+        <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" title="工业和信息化部备案"><%= site.icp %></a>
+        <% } %>
+        <% if (site.police_icp) { %>
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <a class="footer-police" href="<%= helpers.policeBeianUrl(site.police_icp, site.police_icp_url) %>" target="_blank" rel="noopener noreferrer" title="公安备案">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+            <path d="M6 1.1l3.7 1.4v3.2c0 2.2-1.5 3.8-3.7 4.4-2.2-.6-3.7-2.2-3.7-4.4V2.5L6 1.1z" stroke="currentColor" stroke-width="1" stroke-linejoin="round"></path>
+            <path d="M4.5 6l1 1 2-2.1" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+          <span><%= site.police_icp %></span>
+        </a>
         <% } %>
         <span class="footer-sep" aria-hidden="true">·</span>
         <a href="/archives/">归档</a>

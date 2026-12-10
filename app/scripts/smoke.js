@@ -176,7 +176,8 @@ ok("垃圾评论不再公开", !html.includes("这是一条验收评论。"));
 // 8. 设置即时生效
 res = await form("/admin/settings", {
   _csrf: csrf, title: "观众 · 作品与博客", subtitle: "验收中的格言", description: "一个记录作品、想法与学习过程的个人网站。",
-  author: "观众", avatar: "/img/avatar.jpg", icp: "", footer_note: "audience.ink · Express / SQLite",
+  author: "观众", avatar: "/img/avatar.jpg", icp: "测试ICP备00000000号-1",
+  police_icp: "测试公网安备 11010502000000号", police_icp_url: "", footer_note: "audience.ink · Express / SQLite",
   hero_label: "SELECTED · 精选", hero_title: "", hero_text: "", comment_intro: "欢迎留下你的想法。邮箱不会公开，仅用于识别与必要通知。",
   nav: JSON.stringify([{ label: "文章", url: "/categories/文章/" }, { label: "作品", url: "/categories/作品/" }, { label: "资源库", url: "/resource/" }, { label: "关于", url: "/about/" }]),
   comments_enabled: "1",
@@ -185,6 +186,9 @@ ok("设置保存成功", res.status === 302);
 res = await request("/");
 html = await text(res);
 ok("设置立即在首页生效", html.includes("验收中的格言"));
+ok("工信部备案号显示", html.includes("测试ICP备00000000号-1"));
+ok("公安备案号显示", html.includes("测试公网安备 11010502000000号"));
+ok("公安备案链接自动生成", html.includes("beian.mps.gov.cn/#/query/webSearch?code=11010502000000"));
 
 // 9. 备份
 res = await form("/admin/system/backup", { _csrf: csrf });

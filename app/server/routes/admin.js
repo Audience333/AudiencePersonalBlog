@@ -424,7 +424,7 @@ router.get("/settings", (req, res) => {
 });
 
 router.post("/settings", (req, res) => {
-  const keys = ["title", "subtitle", "description", "author", "avatar", "icp", "footer_note", "comment_intro", "hero_label", "hero_title", "hero_text"];
+  const keys = ["title", "subtitle", "description", "author", "avatar", "icp", "police_icp", "police_icp_url", "footer_note", "comment_intro", "hero_label", "hero_title", "hero_text"];
   for (const key of keys) {
     if (req.body[key] !== undefined) setSetting(key, String(req.body[key]).slice(0, 500));
   }

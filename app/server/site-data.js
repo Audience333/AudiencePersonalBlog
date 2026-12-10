@@ -2,7 +2,7 @@ import db from "./db.js";
 import { config } from "./config.js";
 import { allSettings, navItems } from "./settings.js";
 import { allContacts, categoriesWithCounts, groupedLinks, tagsWithCounts } from "./content.js";
-import { formatDate, datetimeLocalValue, postPath, categoryPath, tagPath, dateParts } from "./util.js";
+import { formatDate, datetimeLocalValue, policeBeianUrl, postPath, categoryPath, tagPath, dateParts } from "./util.js";
 
 export function siteLocals(req, res, next) {
   const site = allSettings();
@@ -26,7 +26,7 @@ export function siteLocals(req, res, next) {
   };
   res.locals.year = Number(dateParts(new Date().toISOString()).year);
   res.locals.currentPath = req.path;
-  res.locals.helpers = { formatDate, datetimeLocal: datetimeLocalValue, postPath, categoryPath, tagPath };
+  res.locals.helpers = { formatDate, datetimeLocal: datetimeLocalValue, policeBeianUrl, postPath, categoryPath, tagPath };
   next();
 }
 

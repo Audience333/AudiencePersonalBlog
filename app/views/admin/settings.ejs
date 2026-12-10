@@ -19,9 +19,14 @@
       <div class="field"><label for="s-avatar">头像路径</label><input id="s-avatar" type="text" name="avatar" value="<%= settings.avatar %>" maxlength="300" /></div>
     </div>
     <div class="form-grid">
-      <div class="field"><label for="s-icp">备案号</label><input id="s-icp" type="text" name="icp" value="<%= settings.icp %>" placeholder="留空则页脚不显示" maxlength="100" /></div>
+      <div class="field"><label for="s-icp">工信部备案号</label><input id="s-icp" type="text" name="icp" value="<%= settings.icp %>" placeholder="如 京ICP备12345678号-1，留空则页脚不显示" maxlength="100" /></div>
+      <div class="field"><label for="s-police">公安备案号</label><input id="s-police" type="text" name="police_icp" value="<%= settings.police_icp %>" placeholder="如 京公网安备 11010502000000号" maxlength="100" /></div>
+    </div>
+    <div class="form-grid">
+      <div class="field"><label for="s-police-url">公安备案链接（可选）</label><input id="s-police-url" type="text" name="police_icp_url" value="<%= settings.police_icp_url %>" placeholder="留空则根据备案号自动生成官方查询链接" maxlength="500" /></div>
       <div class="field"><label for="s-footer">页脚说明</label><input id="s-footer" type="text" name="footer_note" value="<%= settings.footer_note %>" maxlength="200" /></div>
     </div>
+    <p class="field-help">两个备案号可分别填写；留空的一项不在页脚显示。公安备案号会自动链接到公安部备案查询。</p>
   </section>
 
   <section class="panel">

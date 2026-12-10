@@ -113,6 +113,14 @@ export function excerptFrom(markdown, length = 160) {
   return text.length > length ? `${text.slice(0, length)}…` : text;
 }
 
+export function policeBeianUrl(number, customUrl = "") {
+  const custom = String(customUrl || "").trim();
+  if (/^https?:\/\//i.test(custom)) return custom;
+  const digits = String(number || "").replace(/\D/g, "");
+  if (digits.length >= 6) return `https://beian.mps.gov.cn/#/query/webSearch?code=${digits}`;
+  return "https://beian.mps.gov.cn/";
+}
+
 export function isHttpUrl(value) {
   try {
     const u = new URL(String(value));

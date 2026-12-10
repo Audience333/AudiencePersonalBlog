@@ -146,6 +146,11 @@ body { font-size: 15px; line-height: 1.8; }
 
 .preview-banner { margin-bottom: 16px; padding: 10px 14px; border-radius: 8px; background: #fff4d6; color: #6b4b00; font-size: 12.5px; }
 
+/* 备案信息 */
+.footer-police { display: inline-flex; align-items: center; gap: 4px; }
+.footer-police svg { flex: 0 0 auto; opacity: 0.85; }
+.footer-line .footer-police span { color: inherit; }
+
 /* 响应式 */
 @media (max-width: 899px) {
   .post-card { padding: 18px 20px; }
