@@ -318,6 +318,27 @@ router.get("/media", (req, res) => {
   view(res, "media", { title: "媒体库", media: listMedia(), err, ok, section: "media" });
 });
 
+// 编辑器图片选择器
+router.get("/api/media", (_req, res) => {
+  res.json({ media: listMedia() });
+});
+
+router.post("/api/media", (req, res) => {
+  upload.single("file")(req, res, (err) => {
+    if (err) return res.status(400).json({ error: err.message });
+    if (!req.file) return res.status(400).json({ error: "未收到文件" });
+    try {
+      const media = registerMedia(req.file, req.body.alt || "");
+      audit("media_uploaded", {
+        userId: req.user.id, targetType: "media", targetId: media.id, detail: media.filename, ipHash: ipHash(req),
+      });
+      res.json({ media: { ...media, url: `/img/uploads/${media.filename}` } });
+    } catch (e) {
+      res.status(400).json({ error: e.message });
+    }
+  });
+});
+
 router.post("/media", (req, res) => {
   upload.single("file")(req, res, (err) => {
     if (err) return res.redirect(`/admin/media?err=${encodeURIComponent(err.message)}`);

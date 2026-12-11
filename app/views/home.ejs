@@ -11,6 +11,9 @@
 <section class="post-group">
   <h2 class="group-title">精选</h2>
   <article class="card featured-card">
+    <% if (featured.thumb) { %>
+    <div class="featured-cover"><img src="<%= featured.thumb %>" alt="" loading="lazy" decoding="async" /></div>
+    <% } %>
     <p class="hero-label"><%= site.hero_label %></p>
     <h3 class="featured-title"><a href="<%= featured.href %>"><%= featured.title %></a></h3>
     <p class="hero-meta">

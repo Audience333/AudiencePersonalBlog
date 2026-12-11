@@ -23,6 +23,7 @@ const sanitizeOptions = {
     span: ["class"],
     h1: ["id"], h2: ["id"], h3: ["id"], h4: ["id"], h5: ["id"], h6: ["id"],
     th: ["colspan", "rowspan"], td: ["colspan", "rowspan"],
+    figure: ["class"], figcaption: [],
     details: ["open"],
   },
   allowedSchemes: ["http", "https", "mailto"],
@@ -78,6 +79,16 @@ export function renderMarkdown(markdown) {
     if (count) id = `${id}-${count}`;
     if (Number(level) <= 3) toc.push({ level: Number(level), text, id });
     return `<h${level} id="${id}">${inner}</h${level}>`;
+  });
+
+  // 带 title 的图片渲染为图注：![alt](src "说明")
+  html = html.replace(/<p>\s*(<img\b[^>]*>)\s*<\/p>/g, (whole, img) => {
+    const title = (img.match(/\stitle="([^"]*)"/) || [])[1];
+    if (!title) return whole;
+    const alt = (img.match(/\salt="([^"]*)"/) || [])[1] || "";
+    const caption = title || alt;
+    if (!caption) return whole;
+    return `<figure class="md-figure">${img}<figcaption>${caption}</figcaption></figure>`;
   });
 
   html = sanitizeHtml(html, sanitizeOptions);

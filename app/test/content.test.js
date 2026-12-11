@@ -70,6 +70,17 @@ test("评论树与软删除、硬删除", () => {
   assert.equal(db.prepare("SELECT COUNT(*) n FROM comments WHERE post_id=?").get(post.id).n, 0);
 });
 
+test("文章封面和正文首图可作为列表缩略图", () => {
+  const withCover = content.savePost({
+    slug: "thumb-cover", title: "封面", body: "正文", cover: "/img/uploads/a.png", status: "draft",
+  });
+  assert.equal(withCover.thumb, "/img/uploads/a.png");
+  const withBodyImage = content.savePost({
+    slug: "thumb-body", title: "正文图", body: '前文\n\n![图](/img/uploads/b.png "说明")', status: "draft",
+  });
+  assert.equal(withBodyImage.thumb, "/img/uploads/b.png");
+});
+
 test("草稿可以修改 slug，已发布文章不可直接改", () => {
   const draft = content.savePost({ slug: "slug-before", title: "改 slug", body: "x", status: "draft" });
   const updated = content.savePost({ id: draft.id, slug: "slug-after", title: "改 slug", body: "x", status: "draft" });

@@ -17,6 +17,13 @@ test("Markdown 渲染移除脚本与事件属性", () => {
   assert.doesNotMatch(out.html, /javascript:/i);
 });
 
+test("带说明的图片渲染为图注", () => {
+  const out = renderMarkdown('![示意图](/img/uploads/demo.png "图片说明")');
+  assert.match(out.html, /<figure class="md-figure">/);
+  assert.match(out.html, /<figcaption>图片说明<\/figcaption>/);
+  assert.match(out.html, /loading="lazy"/);
+});
+
 test("Markdown 外部链接补充 rel", () => {
   const out = renderMarkdown("[外部](https://example.com/a)");
   assert.match(out.html, /target="_blank"/);

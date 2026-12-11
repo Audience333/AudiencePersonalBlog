@@ -22,6 +22,11 @@ export function tagsForPosts(postIds) {
   return map;
 }
 
+function firstImage(body) {
+  const match = String(body || "").match(/!\[[^\]]*\]\(([^)\s]+)(?:\s+["'][^"']*["'])?\)/);
+  return match ? match[1] : "";
+}
+
 export function decoratePosts(posts) {
   const tags = tagsForPosts(posts.map((p) => p.id));
   return posts.map((p) => ({
@@ -31,6 +36,7 @@ export function decoratePosts(posts) {
     extra: parseExtra(p.extra),
     tags: tags.get(p.id) || [],
     href: postPath(p),
+    thumb: p.cover || firstImage(p.body),
   }));
 }
 

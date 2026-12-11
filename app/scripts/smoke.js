@@ -197,28 +197,55 @@ res = await request("/admin/system");
 html = await text(res);
 ok("备份列表出现备份", html.includes("blog-") && html.includes(".db"));
 
-// 10. 媒体上传、访问与删除
+// 10. 编辑器图片接口：上传、列表、访问
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64");
 const mediaForm = new FormData();
 mediaForm.append("alt", "验收图片");
 mediaForm.append("file", new Blob([png], { type: "image/png" }), "pixel-check.png");
-res = await request("/admin/media", { method: "POST", headers: { "x-csrf-token": csrf }, body: mediaForm });
-ok("媒体上传成功", res.status === 302, String(res.status));
+res = await request("/admin/api/media", { method: "POST", headers: { "x-csrf-token": csrf }, body: mediaForm });
+json = await res.json();
+ok("编辑器图片上传接口", res.status === 200 && !!json.media, JSON.stringify(json).slice(0, 120));
+const mediaId = Number(json.media.id);
+const mediaPath = json.media.url;
+ok("返回媒体 ID 与地址", mediaId > 0 && mediaPath.startsWith("/img/uploads/"));
+
+res = await request("/admin/api/media");
+json = await res.json();
+ok("图片列表接口包含新图片", (json.media || []).some((m) => m.id === mediaId));
+
 res = await request("/admin/media");
 html = await text(res);
-ok("媒体出现在列表", html.includes("pixel-check.png"));
-const mediaId = Number((html.match(/\/admin\/media\/(\d+)\/delete/) || [])[1]);
-ok("获得媒体 ID", mediaId > 0);
-const mediaPath = (html.match(/src="(\/img\/uploads\/[^"]+)"/) || [])[1];
-res = await request(mediaPath);
-ok("上传图片可立即访问", res.status === 200, mediaPath);
-res = await form(`/admin/media/${mediaId}/delete`, { _csrf: csrf });
-ok("媒体删除成功", res.status === 302);
+ok("媒体出现在后台列表", html.includes("pixel-check.png"));
 
-// 11. 清理：删除验收文章与评论
+res = await request(mediaPath);
+ok("上传图片可立即访问", res.status === 200, String(res.status));
+
+// 11. 正文图片、图注、封面与列表缩略图
+res = await form(`/admin/posts/${postId}`, {
+  _csrf: editCsrf, slug: "import-check-2", title: "导入验收文章",
+  body: `## 图片\n\n正文前的说明。\n\n![验收图片](${mediaPath} "图片说明")`,
+  summary: "验收摘要", category: "文章", tags: "编辑部", status: "draft", intent: "publish",
+  published_at: "2026-10-05T09:00", allow_comments: "1", cover: mediaPath,
+});
+ok("带图片文章发布成功", res.status === 302, String(res.status));
+res = await request("/2026/10/05/import-check-2/");
+html = await text(res);
+ok("正文图片渲染", html.includes(mediaPath) && html.includes("<figure"));
+ok("图片说明渲染为图注", html.includes("<figcaption>图片说明</figcaption>"));
+ok("封面渲染", html.includes('class="post-cover"'));
+
+res = await request("/");
+html = await text(res);
+ok("列表卡片显示缩略图", html.includes("post-card-thumb") && html.includes(mediaPath));
+
+// 12. 清理：先删文章，再删图片
 res = await form(`/admin/posts/${postId}/delete`, { _csrf: csrf, permanent: "1" });
 ok("清理验收文章", res.status === 302);
-res = await request("/2026/11/01/import-check-2/");
+res = await request("/2026/10/05/import-check-2/");
 ok("删除后不可访问", res.status === 404);
+res = await form(`/admin/media/${mediaId}/delete`, { _csrf: csrf });
+ok("媒体删除成功", res.status === 302);
+res = await request(mediaPath);
+ok("图片删除后不可访问", res.status === 404);
 
 console.log(`\n通过 ${results.length} 项验收。`);

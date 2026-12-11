@@ -19,6 +19,11 @@
 </header>
 
 <article class="card article-card">
+  <% if (post.cover) { %>
+  <figure class="post-cover">
+    <img src="<%= post.cover %>" alt="<%= (post.extra && post.extra.cover_alt) || post.title %>" decoding="async" />
+  </figure>
+  <% } %>
   <% if (showToc) { %>
   <nav class="post-toc" aria-label="目录">
     <h2 class="section-title">目录</h2>

@@ -1,4 +1,4 @@
-<article class="post-card">
+<article class="post-card<%= post.thumb ? ' has-thumb' : '' %>">
   <span class="post-no">A-<%= String(post.archive_id || post.id).replace(/^A-/, '').padStart(3, '0') %></span>
   <div class="post-card-main">
     <h3 class="post-card-title"><a href="<%= post.href %>"><%= post.title %></a></h3>
@@ -9,4 +9,7 @@
       <% if (post.tags.length) { %><span aria-hidden="true">·</span><span><%= post.tags.map(function (t) { return '#' + t.name; }).join(' ') %></span><% } %>
     </p>
   </div>
+  <% if (post.thumb) { %>
+  <div class="post-card-thumb" aria-hidden="true"><img src="<%= post.thumb %>" alt="" loading="lazy" decoding="async" /></div>
+  <% } %>
 </article>

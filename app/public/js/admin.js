@@ -371,8 +371,7 @@
             if (tagsInput) tagsInput.value = (parsed.tags || []).join(", ");
             var archive = document.getElementById("f-archive");
             if (archive) archive.value = parsed.archive_id || "";
-            var cover = document.getElementById("f-cover");
-            if (cover) cover.value = parsed.cover || "";
+            setCover(parsed.cover || "");
             var published = document.getElementById("f-published");
             if (published && parsed.dateInput) published.value = parsed.dateInput + "T09:00";
             var slugInput = document.getElementById("f-slug");
@@ -399,6 +398,225 @@
             importParse.disabled = false;
             importParse.textContent = "解析并填入编辑器";
           });
+      });
+    }
+
+    /* 图片插入与封面 */
+    var mediaDialog = document.getElementById("media-dialog");
+    var mediaPicker = document.getElementById("media-picker");
+    var mediaStatus = document.getElementById("media-status");
+    var mediaFileInput = document.getElementById("media-upload-file");
+    var mediaAltInput = document.getElementById("media-upload-alt");
+    var mediaUploadBtn = document.getElementById("media-upload-btn");
+    var coverInput = document.getElementById("f-cover");
+    var coverPreview = document.getElementById("cover-preview");
+    var mediaMode = "insert";
+
+    function updateCoverPreview() {
+      if (!coverPreview) return;
+      var url = coverInput ? coverInput.value.trim() : "";
+      coverPreview.textContent = "";
+      if (!url) { coverPreview.hidden = true; return; }
+      var img = document.createElement("img");
+      img.src = url;
+      img.alt = "封面预览";
+      img.loading = "lazy";
+      img.addEventListener("error", function () { coverPreview.hidden = true; });
+      coverPreview.appendChild(img);
+      coverPreview.hidden = false;
+    }
+
+    function setCover(url) {
+      if (!coverInput) return;
+      coverInput.value = url || "";
+      updateCoverPreview();
+      markDirty();
+    }
+
+    if (coverInput) {
+      coverInput.addEventListener("input", function () {
+        updateCoverPreview();
+        markDirty();
+      });
+      updateCoverPreview();
+    }
+
+    function imageMarkdown(url, alt) {
+      var a = String(alt || "").replace(/[\[\]]/g, "").replace(/\s+/g, " ").trim();
+      if (!a) return "![](" + url + ")";
+      var title = a.replace(/"/g, "");
+      return "![" + a + "](" + url + ' "' + title + '")';
+    }
+
+    function insertAtCursor(text) {
+      if (!body) return;
+      var start = typeof body.selectionStart === "number" ? body.selectionStart : body.value.length;
+      var end = typeof body.selectionEnd === "number" ? body.selectionEnd : start;
+      var before = body.value.slice(0, start);
+      var after = body.value.slice(end);
+      var prefix = before && !/\n$/.test(before) ? "\n" : "";
+      var suffix = after && !/^\n/.test(after) ? "\n" : "";
+      var inserted = prefix + text + suffix;
+      body.value = before + inserted + after;
+      var pos = (before + inserted).length;
+      body.focus();
+      body.setSelectionRange(pos, pos);
+      body.dispatchEvent(new Event("input", { bubbles: true }));
+      renderPreview();
+    }
+
+    function renderMediaPicker(items) {
+      if (!mediaPicker) return;
+      mediaPicker.textContent = "";
+      if (!items.length) {
+        var empty = document.createElement("p");
+        empty.className = "muted";
+        empty.textContent = "媒体库还没有图片，可以在上方上传。";
+        mediaPicker.appendChild(empty);
+        return;
+      }
+      items.forEach(function (item) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "media-pick";
+        button.title = item.alt || item.original_name;
+        var img = document.createElement("img");
+        img.src = item.url;
+        img.alt = item.alt || "";
+        img.loading = "lazy";
+        var name = document.createElement("span");
+        name.textContent = item.original_name;
+        button.appendChild(img);
+        button.appendChild(name);
+        button.addEventListener("click", function () {
+          if (mediaMode === "cover") {
+            setCover(item.url);
+            if (mediaDialog) mediaDialog.close();
+            toast("封面已更新", "ok");
+            return;
+          }
+          insertAtCursor(imageMarkdown(item.url, item.alt || item.original_name));
+          if (mediaDialog) mediaDialog.close();
+          toast("图片已插入正文", "ok");
+        });
+        mediaPicker.appendChild(button);
+      });
+    }
+
+    function loadMediaPicker() {
+      if (!mediaPicker) return;
+      if (mediaStatus) mediaStatus.textContent = "正在载入媒体库…";
+      fetch("/admin/api/media")
+        .then(function (res) {
+          if (!res.ok) throw new Error("媒体库载入失败");
+          return res.json();
+        })
+        .then(function (data) {
+          renderMediaPicker(data.media || []);
+          if (mediaStatus) {
+            mediaStatus.textContent = (data.media || []).length
+              ? "点击图片插入正文；带说明的图片会生成图注。"
+              : "还没有图片，可以在上方上传。";
+          }
+        })
+        .catch(function () {
+          if (mediaStatus) mediaStatus.textContent = "媒体库载入失败，请稍后重试。";
+        });
+    }
+
+    function openMedia(mode) {
+      if (!mediaDialog) return;
+      mediaMode = mode;
+      var heading = document.getElementById("media-dialog-title");
+      if (heading) heading.textContent = mode === "cover" ? "选择封面" : "插入图片";
+      if (mediaAltInput) mediaAltInput.value = "";
+      if (mediaFileInput) mediaFileInput.value = "";
+      loadMediaPicker();
+      if (typeof mediaDialog.showModal === "function") mediaDialog.showModal();
+      else mediaDialog.setAttribute("open", "");
+    }
+
+    function uploadImage(file, alt, mode) {
+      if (!file || !/^image\//.test(file.type)) {
+        toast("请选择图片文件", "error");
+        return;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        toast("图片不能超过 10 MiB", "error");
+        return;
+      }
+      var data = new FormData();
+      data.append("file", file);
+      data.append("alt", alt || "");
+      if (mediaStatus) mediaStatus.textContent = "正在上传…";
+      if (mediaUploadBtn) mediaUploadBtn.disabled = true;
+      fetch("/admin/api/media", {
+        method: "POST",
+        headers: { "X-CSRF-Token": csrf },
+        body: data,
+      })
+        .then(function (res) {
+          return res.json().then(function (body) { return { ok: res.ok, body: body }; });
+        })
+        .then(function (result) {
+          if (!result.ok) throw new Error(result.body.error || "上传失败");
+          var item = result.body.media;
+          if (mode === "cover") {
+            setCover(item.url);
+            toast("封面已更新", "ok");
+          } else {
+            insertAtCursor(imageMarkdown(item.url, alt || item.alt || item.original_name));
+            toast("图片已插入正文", "ok");
+          }
+          if (mediaDialog) mediaDialog.close();
+        })
+        .catch(function (err) {
+          if (mediaStatus) mediaStatus.textContent = err.message;
+          toast(err.message, "error");
+        })
+        .then(function () {
+          if (mediaUploadBtn) mediaUploadBtn.disabled = false;
+        });
+    }
+
+    var openMediaButton = document.getElementById("open-media");
+    var chooseCoverButton = document.getElementById("choose-cover");
+    if (openMediaButton) openMediaButton.addEventListener("click", function () { openMedia("insert"); });
+    if (chooseCoverButton) chooseCoverButton.addEventListener("click", function () { openMedia("cover"); });
+
+    if (mediaUploadBtn && mediaFileInput) {
+      mediaUploadBtn.addEventListener("click", function () {
+        var file = mediaFileInput.files && mediaFileInput.files[0];
+        if (!file) {
+          if (mediaStatus) mediaStatus.textContent = "请先选择一张图片。";
+          return;
+        }
+        uploadImage(file, mediaAltInput ? mediaAltInput.value : "", mediaMode);
+      });
+    }
+
+    if (body) {
+      body.addEventListener("paste", function (event) {
+        var files = Array.prototype.slice.call(event.clipboardData ? event.clipboardData.files : [])
+          .filter(function (f) { return /^image\//.test(f.type); });
+        if (!files.length) return;
+        event.preventDefault();
+        uploadImage(files[0], "", "insert");
+      });
+
+      body.addEventListener("dragover", function (event) {
+        if (!event.dataTransfer || !Array.prototype.some.call(event.dataTransfer.types || [], function (t) { return t === "Files"; })) return;
+        event.preventDefault();
+        body.classList.add("is-dragover");
+      });
+      body.addEventListener("dragleave", function () { body.classList.remove("is-dragover"); });
+      body.addEventListener("drop", function (event) {
+        var files = Array.prototype.slice.call(event.dataTransfer ? event.dataTransfer.files : [])
+          .filter(function (f) { return /^image\//.test(f.type); });
+        if (!files.length) return;
+        event.preventDefault();
+        body.classList.remove("is-dragover");
+        uploadImage(files[0], "", "insert");
       });
     }
   }
