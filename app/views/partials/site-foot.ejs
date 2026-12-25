@@ -3,6 +3,10 @@
     <footer class="site-footer">
       <p class="footer-line">
         <span>© <%= year %> <%= site.author %></span>
+        <% if (siteStats) { %>
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <span class="footer-views" title="今日 <%= siteStats.todayViews %> 次浏览 · <%= siteStats.todayVisitors %> 位访客">浏览 <%= helpers.formatNumber(siteStats.totalViews) %></span>
+        <% } %>
         <% if (site.icp) { %>
         <span class="footer-sep" aria-hidden="true">·</span>
         <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" title="工业和信息化部备案"><%= site.icp %></a>
@@ -54,6 +58,7 @@
   </div>
 
   <script src="/js/audience.js?v=4.0.0" data-search-index="/search.xml" defer></script>
-  <script src="/js/site.js?v=4.0.0" defer></script>
+  <script src="/js/site.js?v=4.1.0" defer></script>
+  <script src="/js/ambient.js?v=1.0.0" defer></script>
 </body>
 </html>

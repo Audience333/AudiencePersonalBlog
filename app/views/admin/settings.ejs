@@ -83,6 +83,15 @@
   </section>
 
   <section class="panel">
+    <h2 class="panel-title">音乐播放器</h2>
+    <div class="field">
+      <label for="s-music-playlist">自定义歌单</label>
+      <textarea id="s-music-playlist" name="music_playlist" rows="4" class="code-input" placeholder="轻音乐 | https://example.com/song.mp3 | https://example.com/cover.jpg"><%= settings.music_playlist || '' %></textarea>
+      <p class="field-help">每行一首：<code>歌名 | 音频地址 | 可选封面地址</code>；音频需为 https:// 或站内 / 路径。留空时使用内置环境音乐（浏览器实时合成，无需音频文件）。</p>
+    </div>
+  </section>
+
+  <section class="panel">
     <h2 class="panel-title">评论</h2>
     <div class="check-row"><label><input type="checkbox" name="comments_enabled" value="1" <%= settings.comments_enabled === '1' ? 'checked' : '' %> /> 允许访客评论</label></div>
     <div class="field"><label for="s-comment-intro">评论说明</label><textarea id="s-comment-intro" name="comment_intro" rows="2" maxlength="300"><%= settings.comment_intro %></textarea></div>

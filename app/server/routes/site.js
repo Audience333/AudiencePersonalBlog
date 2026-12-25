@@ -9,6 +9,8 @@ import {
 import { allSettings } from "../settings.js";
 import { loadRemoteAvatar } from "../avatar.js";
 import { notifyNewComment } from "../notify.js";
+import { recordPostView, recordSiteView } from "../stats.js";
+import { getWeather } from "../weather.js";
 import { dateParts, ipHash } from "../util.js";
 import { atomXml, robotsTxt, rssXml, searchXml, sitemapXml } from "../feeds.js";
 
@@ -47,27 +49,53 @@ function pager(basePath, page, pages) {
   return items;
 }
 
+// 页面浏览统计：只统计公开 HTML 页面，跳过资源、接口、后台与错误页
+router.use((req, res, next) => {
+  if (req.method !== "GET") return next();
+  res.on("finish", () => {
+    if (res.statusCode !== 200) return;
+    if (!String(res.getHeader("Content-Type") || "").includes("text/html")) return;
+    try { recordSiteView(req); } catch (err) { console.error("[stats]", err.message); }
+  });
+  next();
+});
+
 function renderHome(req, res, page = 1) {
   const perPage = 6;
+  const query = String(req.query.q || "").trim();
+  const isSearch = !!query;
   const featured = featuredPost();
-  const result = listPublished({ page, perPage, q: req.query.q || "" });
+  const result = listPublished({ page, perPage, q: query });
   let posts = result.posts;
-  if (featured && page === 1) posts = posts.filter((p) => p.id !== featured.id);
+  let lead = null;
+  let leadIsFeatured = false;
+  if (!isSearch) {
+    if (page === 1 && featured) {
+      lead = featured;
+      leadIsFeatured = true;
+      posts = posts.filter((p) => p.id !== featured.id);
+    } else if (page === 1 && posts.length) {
+      // 未手动设置精选时：最新一篇自动作为头条卡片，不显示“精选”标签
+      lead = posts[0];
+      posts = posts.slice(1);
+    }
+  }
   res.render("home", {
     title: allSettings().title,
     description: allSettings().description,
-    featured,
+    lead,
+    leadIsFeatured,
     posts,
     page,
     pages: result.pages,
     total: result.total,
     pager: pager("/", page, result.pages),
-    searchQuery: req.query.q || "",
+    searchQuery: query,
   });
 }
 
 function renderPost(req, res, post, extra = {}) {
-  const rendered = extra.rendered || renderMarkdown(post.body);
+  const rendered = extra.rendered || renderMarkdown(post.body, { title: post.title });
   const { prev, next: nextPost } = neighbors(post);
   const showToc = rendered.toc.filter((t) => t.level <= 3).length >= 3;
   const commentsOn = post.allow_comments && allSettings().comments_enabled === "1";
@@ -117,6 +145,8 @@ router.get("/:year(\\d{4})/:month(\\d{2})/:day(\\d{2})/:slug/", (req, res, next)
   if (expected.join("-") !== actual.join("-")) {
     return res.redirect(301, `/${actual.join("/")}/${post.slug}/`);
   }
+  recordPostView(post.id);
+  post.views = (post.views || 0) + 1;
   renderPost(req, res, post);
 });
 
@@ -224,6 +254,17 @@ router.get("/img/avatar/:id(\\d+)", async (req, res) => {
   res.setHeader("Cache-Control", "public, max-age=86400");
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.send(image.body);
+});
+
+router.get("/api/weather", async (_req, res) => {
+  try {
+    const data = await getWeather();
+    res.setHeader("Cache-Control", "public, max-age=600");
+    res.json({ ok: true, ...data });
+  } catch (err) {
+    console.error("[weather]", err.message);
+    res.status(503).json({ ok: false, error: "天气暂不可用" });
+  }
 });
 
 router.get("/healthz", (_req, res) => {

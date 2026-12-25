@@ -44,7 +44,7 @@ for (const [path, needle] of pages) {
   ok(`HTTPS ${path}`, res.status === 200 && html.includes(needle) && !html.includes("<%"), String(res.status));
 }
 
-for (const path of ["/search.xml", "/atom.xml", "/rss2.xml", "/sitemap.xml", "/robots.txt", "/sw.js", "/css/site.css", "/css/audience.css", "/js/site.js", "/js/audience.js", "/js/admin.js", "/fonts/misans.css", "/img/avatar.jpg"]) {
+for (const path of ["/search.xml", "/atom.xml", "/rss2.xml", "/sitemap.xml", "/robots.txt", "/sw.js", "/css/site.css", "/css/audience.css", "/js/site.js", "/js/ambient.js", "/js/audience.js", "/js/admin.js", "/fonts/misans.css", "/img/avatar.jpg"]) {
   const res = await req(path);
   ok(`资源 ${path}`, res.status === 200, String(res.status));
 }
@@ -60,6 +60,12 @@ ok("HSTS 已启用", /max-age=31536000/.test(res.headers.get("strict-transport-s
 ok("首页输出 WebSite 结构化数据", html.includes('type="application/ld+json"') && html.includes('"WebSite"'));
 ok("首页归档编号统一（无 A-X-）", !html.includes("A-X-") && html.includes('class="post-no"'));
 ok("首页提供全部文章入口", html.includes("全部文章") && html.includes('href="/archives/"'));
+ok("首页头条卡片与双列容器存在", html.includes("lead-card") && html.includes("post-cards"));
+ok("首页有此刻/电台卡片与页脚浏览量", html.includes("sidebar-ambient") && html.includes("js-clock-time") && html.includes("player-play") && html.includes("footer-views"));
+
+res = await req("/api/weather");
+const weather = await res.json();
+ok("天气接口可用", res.status === 200 && weather.ok === true && typeof weather.temp === "number" && !!weather.text, `${res.status} ${JSON.stringify(weather).slice(0, 100)}`);
 
 res = await req("/2026/12/24/post-20261224-2bb7/");
 html = await res.text();
@@ -68,6 +74,15 @@ ok("文章输出 BlogPosting 与 BreadcrumbList", html.includes('"BlogPosting"')
 ok("代码块带语言标签与复制按钮", html.includes('class="code-block"') && html.includes("data-copy-code") && html.includes("C++"));
 ok("文章页提供评论锚点入口", html.includes("post-meta-link") && html.includes('href="#comments"'));
 ok("文章页带响应式图片与 OG 元数据", html.includes('property="og:image"') && html.includes('name="twitter:card"'));
+const firstViewMatch = html.match(/阅读\s*([\d,]+)/);
+const secondRes = await req("/2026/12/24/post-20261224-2bb7/");
+const secondHtml = await secondRes.text();
+const secondViewMatch = secondHtml.match(/阅读\s*([\d,]+)/);
+ok("文章阅读量会累加", !!firstViewMatch && !!secondViewMatch && Number(secondViewMatch[1].replaceAll(",", "")) > Number(firstViewMatch[1].replaceAll(",", "")));
+
+res = await req("/2026/11/30/leshan/");
+html = await res.text();
+ok("正文重复标题已自动去除", !html.includes("<p>偷得浮生一日闲</p>") && html.includes("在一个平平无奇的周末"));
 
 res = await req("/about/");
 html = await res.text();
@@ -76,8 +91,17 @@ ok("关于页社交链接带 rel=me", html.includes('rel="noopener noreferrer me
 res = await req("/link/");
 html = await res.text();
 ok("友链页展示本站信息与复制按钮", html.includes("site-info-card") && html.includes("本站信息") && html.includes("data-copy-value"));
+ok("友链页使用友链卡片网格", html.includes("friends-grid") && html.includes("friend-card"));
 ok("友链页没有空白正文卡片", !html.includes('class="article-card"'));
 ok("友链页侧栏不重复展示友链卡片", (html.match(/全部友链 →/g) || []).length === 0);
+
+res = await req("/archives/");
+html = await res.text();
+ok("归档页使用紧凑时间轴", html.includes("archive-timeline") && html.includes("archive-item") && !html.includes("post-card-thumb"));
+
+res = await req("/resource/");
+html = await res.text();
+ok("资源库使用卡片增强容器", html.includes("resource-article"));
 
 res = await req("/random/");
 ok("随机文章入口返回 302", res.status === 302 && /\/\d{4}\/\d{2}\/\d{2}\//.test(res.headers.get("location") || ""), String(res.status));

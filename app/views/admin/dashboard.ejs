@@ -16,6 +16,7 @@
   <a class="stat-card" href="/admin/posts?status=draft"><span><%= stats.drafts %></span><label>草稿</label></a>
   <a class="stat-card" href="/admin/comments"><span><%= stats.comments %></span><label>公开评论</label></a>
   <a class="stat-card" href="/admin/comments?status=spam"><span><%= stats.spam %></span><label>垃圾评论</label></a>
+  <div class="stat-card"><span><%= helpers.formatNumber(stats.views) %></span><label>文章总阅读</label></div>
 </div>
 
 <div class="two-col">

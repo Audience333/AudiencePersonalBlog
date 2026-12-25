@@ -184,6 +184,7 @@ res = await form("/admin/settings", {
   police_icp: "测试公网安备 11010502000000号", police_icp_url: "", footer_note: "用文字与代码，记录生活。",
   hero_label: "SELECTED · 精选", hero_title: "", hero_text: "", comment_intro: "欢迎留下你的想法。邮箱不会公开，仅用于识别与必要通知。",
   share_image: "", favicon: "/img/favicon.svg",
+  music_playlist: "内置测试 | https://example.com/test.mp3 | /img/favicon.svg",
   nav_label: ["文章", "作品", "资源库", "关于"],
   nav_url: ["/categories/文章/", "/categories/作品/", "/resource/", "/about/"],
   comments_enabled: "1",
@@ -196,6 +197,13 @@ ok("工信部备案号显示", html.includes("测试ICP备00000000号-1"));
 ok("公安备案号显示", html.includes("测试公网安备 11010502000000号"));
 ok("公安备案链接自动生成", html.includes("beian.mps.gov.cn/#/query/webSearch?code=11010502000000"));
 ok("导航行结构生效", html.includes('href="/resource/"') && html.includes('href="/about/"'));
+ok("首页头条卡片与此刻电台生效", html.includes("lead-card") && html.includes("sidebar-ambient") && html.includes("内置测试"));
+res = await request("/archives/");
+html = await text(res);
+ok("归档页使用时间轴视图", html.includes("archive-timeline") && html.includes("archive-item"));
+res = await request("/resource/");
+html = await text(res);
+ok("资源库正文使用卡片增强容器", html.includes("resource-article"));
 
 // 9. 备份（数据库快照 + 完整备份）
 res = await form("/admin/system/backup", { _csrf: csrf });
@@ -246,6 +254,7 @@ ok("正文图片渲染", html.includes(mediaPath) && html.includes("<figure"));
 ok("图片说明渲染为图注", html.includes("<figcaption>图片说明</figcaption>"));
 ok("封面渲染", html.includes('class="post-cover"'));
 ok("文章标题包含站名", /<title>[^<]*导入验收文章[^<]*·[^<]*Au's Blog<\/title>/.test(html));
+ok("文章页显示阅读量与此刻卡片", html.includes("阅读 ") && html.includes("sidebar-ambient") && html.includes("js-clock-time"));
 ok("结构化作品字段渲染", html.includes("status-badge") && html.includes("在线") && html.includes("TypeScript") && html.includes("在线体验") && html.includes("查看源码"));
 ok("结构化 JSON-LD 输出", html.includes('type="application/ld+json"') && html.includes("BlogPosting") && html.includes("BreadcrumbList"));
 ok("封面使用响应式图片属性", html.includes("data-full=") && html.includes('class="post-cover"'));

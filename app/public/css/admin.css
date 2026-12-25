@@ -147,7 +147,7 @@ button:disabled { opacity: 0.55; cursor: progress; }
 .empty-state { padding: 22px 18px; color: var(--text-3); text-align: center; }
 
 /* 统计 */
-.stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
 .stat-card { display: flex; flex-direction: column; gap: 2px; padding: 16px 18px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); text-decoration: none; }
 .stat-card span { color: var(--accent); font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .stat-card label { color: var(--text-3); font-size: 12px; }

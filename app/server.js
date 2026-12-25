@@ -36,6 +36,7 @@ app.use((req, res, next) => {
       `script-src 'self' 'nonce-${nonce}'`,
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: https:",
+      "media-src 'self' https:",
       "font-src 'self'",
       "connect-src 'self'",
       "form-action 'self'",

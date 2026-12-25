@@ -65,6 +65,17 @@ test("正文图片保留灯箱原图地址", () => {
   assert.match(out.html, /loading="lazy"/);
 });
 
+test("正文开头重复标题会被清理", () => {
+  const byHeading = renderMarkdown("## 算法基础——回溯法\n\n### 排列\n\n内容", { title: "算法基础——回溯法" });
+  assert.doesNotMatch(byHeading.html, /<h2[^>]*>算法基础——回溯法<\/h2>/);
+  assert.match(byHeading.html, /<h3 id="排列">/);
+  const byParagraph = renderMarkdown("偷得浮生一日闲\n\n在一个周末。", { title: "偷得浮生一日闲" });
+  assert.doesNotMatch(byParagraph.html, /<p>偷得浮生一日闲<\/p>/);
+  assert.match(byParagraph.html, /<p>在一个周末。<\/p>/);
+  const kept = renderMarkdown("## 另一个标题\n\n内容", { title: "原题" });
+  assert.match(kept.html, /另一个标题/);
+});
+
 test("导入有 Front Matter 的 Markdown", () => {
   const raw = Buffer.from(`---\ntitle: "测试文章"\ndate: 2026-10-01\ncategories:\n  - 文章\ntags:\n  - 文艺部\ncustom: 保留\n---\n\n正文第一段。\n`);
   const parsed = parseMarkdownFile(raw, "hello-post.md");

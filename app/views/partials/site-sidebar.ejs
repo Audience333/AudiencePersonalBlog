@@ -4,34 +4,21 @@
     bilibili: '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.4" y="3.2" width="11.2" height="8.6" rx="2"/><path d="M4.2 1.1L6 3.1M9.8 1.1L8 3.1"/><circle cx="4.9" cy="7.3" r="0.75" fill="currentColor" stroke="none"/><circle cx="9.1" cy="7.3" r="0.75" fill="currentColor" stroke="none"/></svg>',
     mail: '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.4" y="2.8" width="11.2" height="8.4" rx="1.2"/><path d="M1.8 3.4L7 7.4L12.2 3.4"/></svg>'
   };
-  var avatarColors = ['#534AB7', '#0F6E56', '#993C1D', '#185FA5'];
+  var avatarColors = ['#534AB7', '#5f5e58', '#6d6c65', '#7a7890'];
   var sidebarPath = decodeURIComponent(currentPath || '/');
-  var hideAbout = sidebarPath.indexOf('/about') === 0;
-  var hideContacts = sidebarPath.indexOf('/about') === 0;
-  var hideFriends = sidebarPath.indexOf('/link') === 0;
+  var isPostPage = /^\/\d{4}\/\d{2}\/\d{2}\//.test(sidebarPath);
+  var hideAuthor = sidebarPath.indexOf('/about') === 0;
+  var hideContacts = hideAuthor || isPostPage;
+  var hideFriends = sidebarPath.indexOf('/link') === 0 || isPostPage;
 %>
 <aside class="sidebar" aria-label="站点信息">
-  <% if (!hideAbout) { %>
-  <section class="card sidebar-card">
+  <% if (!hideAuthor) { %>
+  <section class="card sidebar-card sidebar-author">
     <h2 class="section-title">关于</h2>
     <p class="about-name"><a class="about-link" href="/about/"><%= site.author %></a></p>
     <p class="about-desc"><%= site.description %></p>
-  </section>
-  <% } %>
-
-  <% if (sidebar.tags.length) { %>
-  <section class="card sidebar-card">
-    <h2 class="section-title">标签</h2>
-    <div class="tag-list">
-      <% sidebar.tags.forEach(function (tag) { %>
-      <a class="pill" href="/tags/<%= encodeURIComponent(tag.slug) %>/"><%= tag.name %></a>
-      <% }) %>
-    </div>
-  </section>
-  <% } %>
-
-  <% if (!hideContacts && sidebar.contacts.length) { %>
-  <section class="card sidebar-card">
+    <% if (!hideContacts && sidebar.contacts.length) { %>
+    <div class="divider"></div>
     <h2 class="section-title">联系</h2>
     <ul class="side-list">
       <% sidebar.contacts.forEach(function (c) { %>
@@ -43,11 +30,58 @@
       </li>
       <% }) %>
     </ul>
+    <% } %>
+  </section>
+  <% } %>
+
+  <section class="card sidebar-card sidebar-ambient" id="ambient-card"
+    data-playlist="<%= JSON.stringify(musicTracks || []) %>" aria-label="此刻与档案电台">
+    <div class="ambient-now">
+      <div class="ambient-clock">
+        <span class="ambient-time js-clock-time">--:--</span>
+        <span class="ambient-date js-clock-date">此刻</span>
+      </div>
+      <div class="ambient-weather" role="status" aria-live="polite">
+        <span class="weather-glyph js-weather-icon" aria-hidden="true"></span>
+        <div class="weather-text">
+          <b class="js-weather-temp">--°</b>
+          <span class="js-weather-desc">天气加载中</span>
+        </div>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="ambient-player">
+      <div class="player-row">
+        <button type="button" class="player-play js-player-toggle" aria-label="播放音乐" aria-pressed="false"><svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5l7 4.5-7 4.5z" fill="currentColor"/></svg></button>
+        <button type="button" class="player-meta js-player-meta" aria-expanded="false" aria-controls="player-panel-list" title="展开歌单">
+          <b><span class="js-player-title">档案电台</span><span class="player-caret" aria-hidden="true">▾</span></b>
+          <span class="js-player-sub">点击播放 · 环境音乐</span>
+        </button>
+        <button type="button" class="player-next js-player-next" aria-label="下一首" title="下一首">›</button>
+      </div>
+      <div class="player-panel js-player-panel" id="player-panel-list" hidden>
+        <div class="player-tracks js-player-tracks"></div>
+        <label class="player-volume">
+          <span>音量</span>
+          <input type="range" min="0" max="1" step="0.05" value="0.6" class="js-player-volume" aria-label="音量" />
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <% if (sidebar.tags.length) { %>
+  <section class="card sidebar-card sidebar-tags">
+    <h2 class="section-title">标签</h2>
+    <div class="tag-list">
+      <% sidebar.tags.forEach(function (tag) { %>
+      <a class="pill" href="/tags/<%= encodeURIComponent(tag.slug) %>/"><%= tag.name %></a>
+      <% }) %>
+    </div>
   </section>
   <% } %>
 
   <% if (!hideFriends && sidebar.links.length) { %>
-  <section class="card sidebar-card">
+  <section class="card sidebar-card sidebar-friends">
     <h2 class="section-title">友链</h2>
     <ul class="side-list">
       <% sidebar.links.forEach(function (l, i) { %>

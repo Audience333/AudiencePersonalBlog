@@ -27,8 +27,9 @@ export function resolveStatus(body = {}, current = "draft") {
 }
 
 const POST_SELECT = `
-  SELECT p.*, c.name AS category_name, c.slug AS category_slug
+  SELECT p.*, c.name AS category_name, c.slug AS category_slug, COALESCE(pv.views, 0) AS views
   FROM posts p LEFT JOIN categories c ON c.id = p.category_id
+  LEFT JOIN post_views pv ON pv.post_id = p.id
 `;
 
 export function tagsForPosts(postIds) {
@@ -62,6 +63,7 @@ export function decoratePosts(posts) {
     thumb: p.cover || firstImage(p.body),
     archive_label: formatArchiveId(p),
     reading_minutes: textStats(p.body).minutes,
+    views: Number(p.views) || 0,
   }));
 }
 
@@ -519,6 +521,7 @@ export function dashboardStats() {
     comments: one("SELECT COUNT(*) n FROM comments WHERE status='published'").n,
     spam: one("SELECT COUNT(*) n FROM comments WHERE status='spam'").n,
     media: one("SELECT COUNT(*) n FROM media").n,
+    views: one("SELECT COALESCE(SUM(views), 0) n FROM post_views").n,
     lastBackup: one("SELECT MAX(created_at) t FROM audit_logs WHERE action='backup'").t || "",
   };
 }

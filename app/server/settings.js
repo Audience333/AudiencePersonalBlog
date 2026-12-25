@@ -23,6 +23,7 @@ const DEFAULTS = {
   hero_label: "SELECTED · 精选",
   hero_title: "",
   hero_text: "",
+  music_playlist: "",
 };
 
 let cache = null;

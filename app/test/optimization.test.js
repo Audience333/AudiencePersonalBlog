@@ -18,6 +18,8 @@ const content = await import("../server/content.js");
 const media = await import("../server/media.js");
 const util = await import("../server/util.js");
 const backup = await import("../server/backup.js");
+const stats = await import("../server/stats.js");
+const siteData = await import("../server/site-data.js");
 
 test.after(() => {
   try { db.close(); } catch { /* ignore */ }
@@ -84,6 +86,32 @@ test("上传图片生成多尺寸 WebP 缩略图并可删除", async () => {
   assert.equal(result.ok, true);
   for (const v of variants) assert.equal(fs.existsSync(v.path), false);
   assert.equal(fs.existsSync(filepath), false);
+});
+
+test("阅读量、站点浏览量与访客去重统计", () => {
+  const post = content.savePost({ slug: "views-check", title: "浏览量测试", body: "正文", status: "published", published_at: "2026-10-01T00:00:00.000Z" });
+  stats.recordPostView(post.id);
+  stats.recordPostView(post.id);
+  assert.equal(content.getPostById(post.id).views, 2);
+  const req = { ip: "203.0.113.9", get: (name) => (name.toLowerCase() === "user-agent" ? "TestAgent" : "") };
+  stats.recordSiteView(req);
+  stats.recordSiteView(req);
+  stats.recordSiteView({ ip: "203.0.113.10", get: () => "TestAgent" });
+  const site = stats.getSiteStats();
+  assert.equal(site.todayViews, 3);
+  assert.equal(site.todayVisitors, 2);
+  assert.equal(site.totalViews, 3);
+  assert.equal(site.totalVisitors, 2);
+});
+
+test("音乐播放器歌单解析只保留有效地址", () => {
+  const tracks = siteData.parsePlaylist("轻音乐 | https://example.com/a.mp3 | https://example.com/a.jpg\n无效 | javascript:alert(1)\n站内 | /audio/demo.mp3\n坏行");
+  assert.equal(tracks.length, 2);
+  assert.equal(tracks[0].title, "轻音乐");
+  assert.equal(tracks[0].url, "https://example.com/a.mp3");
+  assert.equal(tracks[0].cover, "https://example.com/a.jpg");
+  assert.equal(tracks[1].url, "/audio/demo.mp3");
+  assert.equal(siteData.parsePlaylist("").length, 0);
 });
 
 test("完整备份包含数据库与媒体压缩包，可删除", async () => {

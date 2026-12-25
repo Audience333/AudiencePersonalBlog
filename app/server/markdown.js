@@ -120,8 +120,44 @@ function enhanceImages(html) {
   });
 }
 
+function normalizeTitleText(value) {
+  return String(value || "")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&[a-z#0-9]+;/gi, " ")
+    .replace(/[\s\u3000]+/g, "")
+    .replace(/[—–\-_:：·•]/g, "")
+    .toLowerCase();
+}
+
+// 正文开头与文章标题完全相同的标题或首段不重复展示
+export function stripLeadingDuplicateTitle(source, title) {
+  const target = normalizeTitleText(title);
+  if (!target) return source;
+  const lines = String(source || "").replace(/^\uFEFF/, "").split(/\r?\n/);
+  let i = 0;
+  while (i < lines.length && !lines[i].trim()) i++;
+  if (i >= lines.length) return source;
+  const first = lines[i].trim();
+  const heading = first.match(/^#{1,6}\s+(.+?)\s*#*$/);
+  if (heading && normalizeTitleText(heading[1]) === target) {
+    i += 1;
+    while (i < lines.length && !lines[i].trim()) i++;
+    return lines.slice(i).join("\n");
+  }
+  const blockLike = /^(#{1,6}\s|>|```|~~~|!\[|\||[-*+]\s|\d+\.\s)/.test(first);
+  if (!blockLike && normalizeTitleText(first) === target) {
+    if (i + 1 >= lines.length || !lines[i + 1].trim()) {
+      i += 2;
+      while (i < lines.length && !lines[i].trim()) i++;
+      return lines.slice(i).join("\n");
+    }
+  }
+  return source;
+}
+
 export function renderMarkdown(markdown, options = {}) {
-  const source = String(markdown || "");
+  const raw = String(markdown || "");
+  const source = options.title ? stripLeadingDuplicateTitle(raw, options.title) : raw;
   let html = marked.parse(source, { async: false });
   const used = new Map();
   const toc = [];

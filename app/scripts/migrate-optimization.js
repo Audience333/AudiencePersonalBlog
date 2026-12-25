@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
-import db from "../server/db.js";
+import db, { now } from "../server/db.js";
 import { config } from "../server/config.js";
 import { allSettings, invalidateSettings, setSetting } from "../server/settings.js";
 import { ensureTags } from "../server/content.js";
@@ -44,6 +44,29 @@ if (combined) {
   });
   tx();
   changes.push(`拆分标签「${combined.name}」为 ${parts.join(" / ")}（${postIds.length} 篇文章）`);
+}
+
+// 资源库按主题分组（仅处理旧版单组内容，不覆盖后来手动编辑的版本）
+const resourcePage = db.prepare("SELECT * FROM pages WHERE slug = 'resource'").get();
+if (resourcePage && resourcePage.body.includes("## 常用资源")
+  && resourcePage.body.includes("廖雪峰的官方网站") && resourcePage.body.includes("洛谷") && resourcePage.body.includes("GitHub")
+  && !resourcePage.body.includes("## 编程学习")) {
+  const body = `这里整理了我平时常用的一些网站与学习资源。
+
+## 编程学习
+
+- [廖雪峰的官方网站](https://liaoxuefeng.com/index.html) —— 编程学习教程
+
+## 算法刷题
+
+- [洛谷](https://www.luogu.com.cn/) —— 算法竞赛与刷题平台
+
+## 开发工具
+
+- [GitHub](https://github.com/) —— 代码托管与开源社区
+`;
+  db.prepare("UPDATE pages SET body = ?, updated_at = ?, revision = revision + 1 WHERE slug = 'resource'").run(body, now());
+  changes.push("资源库按「编程学习 / 算法刷题 / 开发工具」分组");
 }
 
 // 为历史已上传图片补齐 WebP 缩略图

@@ -241,6 +241,53 @@
       var el = document.getElementById(id);
       return el ? { link: link, el: el } : null;
     }).filter(Boolean);
+
+    if (tocLinks.length) {
+      var tocDialog = document.createElement("dialog");
+      tocDialog.className = "toc-dialog";
+      tocDialog.setAttribute("aria-label", "文章目录");
+      var tocHead = document.createElement("div");
+      tocHead.className = "toc-dialog-head";
+      var tocLabel = document.createElement("span");
+      tocLabel.textContent = "文章目录";
+      var tocClose = document.createElement("button");
+      tocClose.type = "button";
+      tocClose.className = "toc-dialog-close";
+      tocClose.textContent = "关闭 ESC";
+      tocClose.addEventListener("click", function () { tocDialog.close(); });
+      tocHead.appendChild(tocLabel);
+      tocHead.appendChild(tocClose);
+      var tocList = document.createElement("ol");
+      tocList.className = "toc-dialog-list";
+      tocLinks.forEach(function (link) {
+        var item = document.createElement("li");
+        var sourceItem = link.parentElement;
+        if (sourceItem && sourceItem.className) item.className = sourceItem.className;
+        var anchor = document.createElement("a");
+        anchor.href = link.getAttribute("href");
+        anchor.textContent = link.textContent;
+        anchor.addEventListener("click", function () { if (tocDialog.open) tocDialog.close(); });
+        item.appendChild(anchor);
+        tocList.appendChild(item);
+      });
+      tocDialog.appendChild(tocHead);
+      tocDialog.appendChild(tocList);
+      document.body.appendChild(tocDialog);
+      tocDialog.addEventListener("click", function (event) {
+        if (event.target === tocDialog) tocDialog.close();
+      });
+      var tocToggle = document.createElement("button");
+      tocToggle.type = "button";
+      tocToggle.className = "toc-toggle";
+      tocToggle.setAttribute("aria-label", "打开文章目录");
+      tocToggle.title = "文章目录";
+      tocToggle.textContent = "目录";
+      tocToggle.addEventListener("click", function () {
+        if (typeof tocDialog.showModal === "function") tocDialog.showModal();
+        else tocDialog.setAttribute("open", "");
+      });
+      document.body.appendChild(tocToggle);
+    }
     var ticking = false;
 
     function updateReadingChrome() {
@@ -273,5 +320,36 @@
     window.addEventListener("scroll", requestScrollUpdate, { passive: true });
     window.addEventListener("resize", requestScrollUpdate);
     updateReadingChrome();
+  }
+
+  /* ---------- 资源库：把 Markdown 列表增强为资源卡片 ---------- */
+  var resourceProse = document.querySelector(".page-resource .resource-article .prose");
+  if (resourceProse) {
+    Array.prototype.forEach.call(resourceProse.querySelectorAll("li"), function (item) {
+      var link = item.querySelector("a");
+      if (!link) return;
+      var rest = "";
+      var node = link.nextSibling;
+      while (node) {
+        rest += node.textContent || "";
+        node = node.nextSibling;
+      }
+      rest = rest.replace(/^\s*(?:——|—|–|-|:|：)\s*/, "").trim();
+      while (item.firstChild) item.removeChild(item.firstChild);
+      item.classList.add("resource-card");
+      link.classList.add("resource-link");
+      var arrow = document.createElement("span");
+      arrow.className = "resource-arrow";
+      arrow.setAttribute("aria-hidden", "true");
+      arrow.textContent = "↗";
+      link.appendChild(arrow);
+      item.appendChild(link);
+      if (rest) {
+        var desc = document.createElement("span");
+        desc.className = "resource-desc";
+        desc.textContent = rest;
+        item.appendChild(desc);
+      }
+    });
   }
 })();

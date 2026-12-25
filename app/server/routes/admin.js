@@ -198,7 +198,7 @@ router.get("/posts/:id(\\d+)/revisions/:rev(\\d+)", (req, res) => {
   if (!revision) return res.status(404).render("admin/notfound", { title: "版本不存在", section: "posts" });
   view(res, "revision", {
     title: `版本 #${revision.revision} · ${post.title}`,
-    post, revision, rendered: renderMarkdown(revision.body), section: "posts",
+    post, revision, rendered: renderMarkdown(revision.body, { title: revision.title }), section: "posts",
   });
 });
 
@@ -226,7 +226,7 @@ router.get("/posts/:id(\\d+)/export", (req, res) => {
 router.get("/posts/:id(\\d+)/preview", (req, res) => {
   const post = getPostById(Number(req.params.id));
   if (!post) return res.status(404).render("admin/notfound", { title: "文章不存在", section: "posts" });
-  const rendered = renderMarkdown(post.body);
+  const rendered = renderMarkdown(post.body, { title: post.title });
   const { prev, next: nextPost } = post.status === "published" ? neighbors(post) : { prev: null, next: null };
   res.render("post", {
     title: `${post.title}（预览）`, description: post.summary, post, rendered,
@@ -478,7 +478,7 @@ router.get("/settings", (req, res) => {
 });
 
 router.post("/settings", (req, res) => {
-  const keys = ["title", "subtitle", "description", "author", "avatar", "share_image", "favicon", "icp", "police_icp", "police_icp_url", "footer_note", "comment_intro", "hero_label", "hero_title", "hero_text"];
+  const keys = ["title", "subtitle", "description", "author", "avatar", "share_image", "favicon", "icp", "police_icp", "police_icp_url", "footer_note", "comment_intro", "hero_label", "hero_title", "hero_text", "music_playlist"];
   for (const key of keys) {
     if (req.body[key] !== undefined) setSetting(key, String(req.body[key]).trim().slice(0, 500));
   }

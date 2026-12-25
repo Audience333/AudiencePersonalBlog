@@ -31,7 +31,8 @@
     <% if (post.category_name) { %><span aria-hidden="true">·</span><a href="/categories/<%= encodeURIComponent(post.category_slug) %>/"><%= post.category_name %></a><% } %>
     <span aria-hidden="true">·</span><span><%= rendered.words %> 字</span>
     <span aria-hidden="true">·</span><span><%= rendered.minutes %> 分钟</span>
-    <% if (commentsEnabled && !isPreview) { %><span aria-hidden="true">·</span><a class="post-meta-link" href="#comments">评论 <%= commentCount %></a><% } %>
+    <% if (!isPreview && post.views !== undefined) { %><span aria-hidden="true">·</span><span>阅读 <%= helpers.formatNumber(post.views) %></span><% } %>
+    <% if (commentsEnabled && !isPreview) { %><span aria-hidden="true">·</span><a class="post-meta-link" href="#comments"><%= commentCount > 0 ? '评论 ' + commentCount : '参与讨论' %></a><% } %>
   </p>
 </header>
 
@@ -121,7 +122,7 @@
 
 <% if (commentsEnabled) { %>
 <section class="card comments" id="comments" aria-labelledby="comments-title">
-  <h2 class="section-title" id="comments-title"><span>评论</span> <span class="comment-count"><%= commentCount %></span></h2>
+  <h2 class="section-title" id="comments-title"><span>评论</span><% if (commentCount > 0) { %> <span class="comment-count"><%= commentCount %></span><% } %></h2>
   <p class="comment-intro"><%= site.comment_intro %></p>
 
   <% if (comments.length) { %>

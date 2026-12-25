@@ -1,20 +1,19 @@
 <%- include('partials/site-head', { pageClass: 'page-archive', post: null }) %>
 
-<header class="card page-header">
+<header class="page-header page-header-plain">
   <p class="hero-label">ARCHIVE · 全部记录</p>
   <h1 class="page-title">归档</h1>
-  <p class="page-meta"><%= yearFilter ? (yearFilter + ' 年' + (monthFilter ? ' ' + monthFilter + ' 月' : '')) : '按年份排列' %> · 共 <%= total %> 篇</p>
+  <p class="page-meta"><%= yearFilter ? (yearFilter + ' 年' + (monthFilter ? ' ' + monthFilter + ' 月' : '')) : '按时间排列' %> · 共 <%= total %> 篇</p>
+  <nav class="archive-filter" aria-label="月份筛选">
+    <span class="archive-filter-label">月份</span>
+    <div class="archive-months">
+      <a class="pill <%= (!yearFilter && !monthFilter) ? 'is-active' : '' %>" href="/archives/">全部</a>
+      <% months.forEach(function (m) { %>
+      <a class="pill <%= (String(m.year) === String(yearFilter) && String(m.month) === String(monthFilter)) ? 'is-active' : '' %>" href="/archives/<%= m.year %>/<%= m.month %>/"><%= m.year %>-<%= m.month %> <span><%= m.n %></span></a>
+      <% }) %>
+    </div>
+  </nav>
 </header>
-
-<section class="card archive-nav" aria-label="按月份浏览">
-  <h2 class="section-title">月份</h2>
-  <div class="archive-months">
-    <a class="pill <%= (!yearFilter && !monthFilter) ? 'is-active' : '' %>" href="/archives/">全部</a>
-    <% months.forEach(function (m) { %>
-    <a class="pill <%= (String(m.year) === String(yearFilter) && String(m.month) === String(monthFilter)) ? 'is-active' : '' %>" href="/archives/<%= m.year %>/<%= m.month %>/"><%= m.year %>-<%= m.month %> <span><%= m.n %></span></a>
-    <% }) %>
-  </div>
-</section>
 
 <%
   var groups = [];
@@ -25,16 +24,27 @@
     current.posts.push(post);
   });
 %>
+<% if (!groups.length) { %>
+<section class="card empty-archive"><p class="empty-state">这个时间位置还没有内容。</p></section>
+<% } %>
 <% groups.forEach(function (group) { %>
-<section class="post-group">
-  <h2 class="group-title"><%= group.year %></h2>
-  <div class="post-cards">
+<section class="archive-group">
+  <h2 class="group-title"><span><%= group.year %></span></h2>
+  <div class="archive-timeline">
     <% group.posts.forEach(function (post) { %>
-    <%- include('partials/post-card', { post: post }) %>
+    <a class="archive-item" href="<%= post.href %>">
+      <time datetime="<%= post.published_at %>"><%= helpers.formatDate(post.published_at) %></time>
+      <span class="archive-no"><%= post.archive_label || helpers.archiveId(post) %></span>
+      <span class="archive-main">
+        <b><%= post.title %></b>
+        <% if (post.category_name || post.tags.length) { %>
+        <span class="archive-sub"><%= post.category_name || '' %><% if (post.category_name && post.tags.length) { %> · <% } %><%= post.tags.slice(0, 3).map(function (t) { return '#' + t.name; }).join(' ') %></span>
+        <% } %>
+      </span>
+    </a>
     <% }) %>
   </div>
 </section>
 <% }) %>
-<% if (!groups.length) { %><p class="empty-state">这个时间段还没有内容。</p><% } %>
 
 <%- include('partials/site-foot') %>

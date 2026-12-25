@@ -4,6 +4,7 @@ import { allSettings, navItems } from "./settings.js";
 import { allContacts, categoriesWithCounts, groupedLinks, tagsWithCounts } from "./content.js";
 import { avatarUrlFor } from "./avatar.js";
 import { responsiveInfo } from "./media.js";
+import { getSiteStats } from "./stats.js";
 import {
   dateParts, datetimeLocalValue, formatArchiveId, formatDate, isHttpUrl, maskEmail,
   policeBeianUrl, postPath, categoryPath, tagPath,
@@ -26,6 +27,26 @@ function stackList(value) {
   if (Array.isArray(value)) return value.map((v) => String(v).trim()).filter(Boolean);
   if (typeof value === "string") return value.split(/[,，、]/).map((v) => v.trim()).filter(Boolean);
   return [];
+}
+
+export function parsePlaylist(text) {
+  const tracks = [];
+  for (const line of String(text || "").split(/\r?\n/)) {
+    const raw = line.trim();
+    if (!raw || raw.startsWith("#")) continue;
+    const parts = raw.split("|").map((part) => part.trim());
+    const title = parts[0] || "";
+    const url = parts[1] || "";
+    const cover = parts[2] || "";
+    if (!title || !url) continue;
+    if (!/^https:\/\//i.test(url) && !url.startsWith("/")) continue;
+    tracks.push({ title: title.slice(0, 80), url: url.slice(0, 500), cover: /^https:\/\//i.test(cover) || cover.startsWith("/") ? cover.slice(0, 500) : "" });
+  }
+  return tracks.slice(0, 20);
+}
+
+function formatNumber(value) {
+  return Number(value || 0).toLocaleString("zh-CN");
 }
 
 function imgAttrs(url, opts = {}) {
@@ -54,6 +75,8 @@ export function siteLocals(req, res, next) {
   res.locals.site = site;
   res.locals.siteUrl = config.siteUrl;
   res.locals.nav = navItems(site);
+  res.locals.siteStats = getSiteStats();
+  res.locals.musicTracks = parsePlaylist(site.music_playlist);
   res.locals.sidebar = {
     categories,
     tags,
@@ -64,6 +87,8 @@ export function siteLocals(req, res, next) {
   res.locals.currentPath = req.path;
   res.locals.helpers = {
     formatDate,
+    formatNumber,
+    parsePlaylist,
     datetimeLocal: datetimeLocalValue,
     policeBeianUrl,
     postPath,
