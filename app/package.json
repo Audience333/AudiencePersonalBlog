@@ -3,11 +3,12 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "观众 · 作品与博客（Express + SQLite 动态站点）",
+  "description": "Au's Blog（Express + SQLite 动态站点）",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
     "import": "node scripts/import-hexo.js",
+    "migrate:optimize": "node scripts/migrate-optimization.js",
     "test": "node --test test/*.test.js",
     "check": "node --check server.js && node --test test/*.test.js"
   },
@@ -25,6 +26,8 @@
     "marked": "^12.0.2",
     "multer": "^2.0.1",
     "sanitize-html": "^2.14.0",
+    "sharp": "^0.34.5",
+    "tar": "^7.5.24",
     "yaml": "^2.5.1"
   }
 }

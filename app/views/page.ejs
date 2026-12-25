@@ -1,27 +1,44 @@
-<%- include('partials/site-head', { pageClass: 'page-page', post: null }) %>
+<%
+  var pageLabels = { link: 'NETWORK · 友链', resource: 'LIBRARY · 资源库', about: 'PROFILE · 关于' };
+  var hasBody = rendered && rendered.html && rendered.html.trim().length > 0;
+  var baseUrl = (siteUrl || 'https://audience.ink').replace(/\/$/, '');
+  var siteAvatar = site.avatar || '/img/avatar.jpg';
+  if (!/^https?:/.test(siteAvatar)) siteAvatar = baseUrl + siteAvatar;
+  var siteInfo = [
+    { label: '名称', value: site.title },
+    { label: '地址', value: baseUrl + '/' },
+    { label: '头像', value: siteAvatar },
+    { label: '简介', value: site.description || site.subtitle || '' },
+    { label: '订阅', value: baseUrl + '/atom.xml' }
+  ];
+%>
+<%- include('partials/site-head', { pageClass: 'page-' + page.slug, post: null }) %>
 
 <header class="card page-header">
-  <p class="hero-label"><%= page.slug === 'link' ? 'NETWORK · 友链' : 'PAGE · 页面' %></p>
+  <p class="hero-label"><%= pageLabels[page.slug] || 'PAGE · 页面' %></p>
   <h1 class="page-title"><%= page.title %></h1>
   <% if (page.summary) { %><p class="page-meta"><%= page.summary %></p><% } %>
 </header>
 
+<% if (hasBody) { %>
 <article class="card article-card">
   <div class="prose">
     <%- rendered.html %>
   </div>
 </article>
+<% } %>
 
 <% if (page.slug === 'link' && linkGroups.length) { %>
 <% linkGroups.forEach(function (group) { %>
 <section class="card link-group">
-  <h2 class="section-title"><%= group.name %></h2>
+  <h2 class="section-title"><span><%= group.name %></span></h2>
   <% if (group.description) { %><p class="link-group-desc"><%= group.description %></p><% } %>
   <ul class="side-list">
     <% group.links.forEach(function (l, i) { %>
     <li>
+      <% var avatarSrc = helpers.linkAvatar(l); %>
       <a class="side-row" href="<%= l.url %>" target="_blank" rel="noopener noreferrer">
-        <span class="link-avatar" style="background:<%= ['#534AB7','#0F6E56','#993C1D','#185FA5'][i % 4] %>" aria-hidden="true"><%= String(l.name || '?').trim().charAt(0).toUpperCase() %></span>
+        <span class="link-avatar<%= avatarSrc ? ' has-avatar' : '' %>" style="background:<%= ['#534AB7','#0F6E56','#993C1D','#185FA5'][i % 4] %>" aria-hidden="true"><span class="link-avatar-text"><%= String(l.name || '?').trim().charAt(0).toUpperCase() %></span><% if (avatarSrc) { %><img class="link-avatar-img" src="<%= avatarSrc %>" alt="" loading="lazy" decoding="async"><% } %></span>
         <span class="side-text"><b><%= l.name %></b><span><%= l.description || l.url.replace(/^https?:\/\//, '') %></span></span>
       </a>
     </li>
@@ -29,6 +46,21 @@
   </ul>
 </section>
 <% }) %>
+<% } %>
+
+<% if (page.slug === 'link') { %>
+<section class="card site-info-card" aria-labelledby="site-info-title">
+  <h2 class="section-title" id="site-info-title"><span>本站信息</span></h2>
+  <p class="site-info-desc">想交换友链？可以直接复制下面的信息。</p>
+  <dl class="site-info-list">
+    <% siteInfo.forEach(function (item) { %>
+    <div class="site-info-row">
+      <dt><%= item.label %></dt>
+      <dd><span class="site-info-value"><%= item.value %></span><button type="button" class="copy-btn" data-copy-value="<%= item.value %>" aria-label="复制<%= item.label %>">复制</button></dd>
+    </div>
+    <% }) %>
+  </dl>
+</section>
 <% } %>
 
 <%- include('partials/site-foot') %>

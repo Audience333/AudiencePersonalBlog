@@ -1,15 +1,29 @@
+<%
+  var extra = post.extra || {};
+  var stack = helpers.stackList(extra.stack);
+  var statusLabel = helpers.workStatusLabel(extra.status);
+  var isWork = post.category_name === '作品';
+  var archiveLabel = post.archive_label || helpers.archiveId(post);
+%>
 <article class="post-card<%= post.thumb ? ' has-thumb' : '' %>">
-  <span class="post-no">A-<%= String(post.archive_id || post.id).replace(/^A-/, '').padStart(3, '0') %></span>
+  <span class="post-no"><%= archiveLabel %></span>
   <div class="post-card-main">
     <h3 class="post-card-title"><a href="<%= post.href %>"><%= post.title %></a></h3>
     <% if (post.summary) { %><p class="post-card-summary"><%= post.summary %></p><% } %>
     <p class="post-card-meta">
       <time datetime="<%= post.published_at %>"><%= helpers.formatDate(post.published_at) %></time>
       <% if (post.category_name) { %><span aria-hidden="true">·</span><a href="/categories/<%= encodeURIComponent(post.category_slug) %>/"><%= post.category_name %></a><% } %>
+      <% if (post.reading_minutes) { %><span aria-hidden="true">·</span><span>约 <%= post.reading_minutes %> 分钟</span><% } %>
       <% if (post.tags.length) { %><span aria-hidden="true">·</span><span><%= post.tags.map(function (t) { return '#' + t.name; }).join(' ') %></span><% } %>
     </p>
+    <% if (isWork && (statusLabel || stack.length)) { %>
+    <div class="work-card-meta">
+      <% if (statusLabel) { %><span class="status-badge"><%= statusLabel %></span><% } %>
+      <% stack.slice(0, 4).forEach(function (item) { %><span class="stack-chip"><%= item %></span><% }) %>
+    </div>
+    <% } %>
   </div>
   <% if (post.thumb) { %>
-  <div class="post-card-thumb" aria-hidden="true"><img src="<%= post.thumb %>" alt="" loading="lazy" decoding="async" /></div>
+  <div class="post-card-thumb" aria-hidden="true"><img <%- helpers.img(post.thumb, { alt: '', sizes: '(max-width: 760px) 88px, 108px' }) %> /></div>
   <% } %>
 </article>

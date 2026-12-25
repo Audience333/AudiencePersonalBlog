@@ -1,9 +1,10 @@
 <%- include('partials/head') %>
 
 <div class="page-head">
-  <div><h1>备份与记录</h1><p class="muted">数据库备份用于内容恢复；媒体文件由服务器目录备份覆盖。</p></div>
+  <div><h1>备份与记录</h1><p class="muted">数据库快照可单独恢复内容；完整备份会同时打包上传目录里的媒体文件。</p></div>
   <div class="page-actions">
-    <form method="post" action="/admin/system/backup"><input type="hidden" name="_csrf" value="<%= csrf %>" /><button class="button-primary" type="submit">立即备份数据库</button></form>
+    <form method="post" action="/admin/system/backup-full" data-confirm="将打包数据库快照与全部媒体文件，可能需要几秒钟。确认继续？"><input type="hidden" name="_csrf" value="<%= csrf %>" /><button class="button" type="submit">完整备份（数据库 + 媒体）</button></form>
+    <form method="post" action="/admin/system/backup"><input type="hidden" name="_csrf" value="<%= csrf %>" /><button class="button-primary" type="submit">备份数据库</button></form>
   </div>
 </div>
 
@@ -21,11 +22,12 @@
   <% } else { %>
   <div class="table-wrap">
     <table class="table">
-      <thead><tr><th>文件</th><th>大小</th><th>时间</th><th>操作</th></tr></thead>
+      <thead><tr><th>文件</th><th>类型</th><th>大小</th><th>时间</th><th>操作</th></tr></thead>
       <tbody>
         <% backups.forEach(function (b) { %>
         <tr>
           <td><code><%= b.name %></code></td>
+          <td><%= b.kind === 'full' ? '数据库 + 媒体（tar.gz）' : '数据库快照' %></td>
           <td><%= (b.size / 1024).toFixed(1) %> KB</td>
           <td class="nowrap"><%= helpers.formatDate(b.mtime, 'datetime') %></td>
           <td class="row-actions">
@@ -41,7 +43,7 @@
     </table>
   </div>
   <% } %>
-  <p class="field-help">数据库路径：<code><%= status.dbPath %></code></p>
+  <p class="field-help">数据库路径：<code><%= status.dbPath %></code>；媒体目录：<code><%= status.uploadDir %></code>。恢复数据库前请先停止服务并替换 <code>blog.db</code>（同时处理 -wal/-shm）；完整备份解压后包含 <code>blog.db</code> 与 <code>uploads/</code>。</p>
 </section>
 
 <section class="panel">

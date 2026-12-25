@@ -7,7 +7,7 @@
 </header>
 
 <section class="post-group">
-  <h2 class="group-title">档案列表</h2>
+  <h2 class="group-title"><span>档案列表</span></h2>
   <% if (!posts.length) { %>
   <p class="empty-state">这个栏目还没有公开内容。</p>
   <% } else { %>
@@ -17,6 +17,7 @@
     <% }) %>
   </div>
   <% } %>
+  <%- include('partials/pager', { pager: pager, page: page, pages: pages }) %>
 </section>
 
 <%- include('partials/site-foot') %>

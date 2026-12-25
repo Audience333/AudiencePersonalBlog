@@ -1,0 +1,20 @@
+<%
+  var useWaline = theme.comments && theme.comments.use && String(theme.comments.use).toLowerCase() === 'waline' && theme.waline && theme.waline.serverURL;
+%>
+<% if (useWaline && page.comments !== false) { %>
+<section class="card comments" id="comments">
+  <h2 class="section-title">评论</h2>
+  <div id="waline"></div>
+</section>
+<script type="module">
+  import { init } from 'https://cdn.jsdelivr.net/npm/@waline/client@3.16.2/dist/waline.min.js';
+  init(Object.assign({
+    el: '#waline',
+    serverURL: <%- JSON.stringify(theme.waline.serverURL) %>,
+    lang: 'zh-CN',
+    pageview: <%- JSON.stringify(!!theme.waline.pageview) %>,
+    dark: false,
+    requiredMeta: ['nick', 'mail']
+  }, <%- JSON.stringify(theme.waline.option || {}) %>));
+</script>
+<% } %>

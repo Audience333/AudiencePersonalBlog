@@ -1,0 +1,48 @@
+<%
+  var siteTitle = config.title || "Au's Blog";
+  var pageTitle = siteTitle;
+  if (is_post()) pageTitle = (page.title ? page.title + ' · ' : '') + siteTitle;
+  else if (is_page()) pageTitle = (page.title ? page.title + ' · ' : '') + siteTitle;
+  else if (is_archive()) pageTitle = '归档 · ' + siteTitle;
+  else if (is_category()) pageTitle = (page.category || '栏目') + ' · ' + siteTitle;
+  else if (is_tag()) pageTitle = (page.tag || '标签') + ' · ' + siteTitle;
+
+  var desc = strip_html(page.description || config.description || '').replace(/\s+/g, ' ').trim();
+  if (desc.length > 140) desc = desc.slice(0, 140) + '…';
+  var canonical = is_home() ? full_url_for('/') : full_url_for(page.path || '/');
+  var avatarUrl = full_url_for(theme.avatar && theme.avatar.img ? theme.avatar.img : '/img/avatar.jpg');
+  var hasComments = (is_post() || is_page()) && page.comments !== false && theme.comments && theme.comments.use && String(theme.comments.use).toLowerCase() === 'waline';
+  var cssVersion = '2.0.1';
+%>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title><%= pageTitle %></title>
+  <meta name="description" content="<%= desc %>" />
+  <meta name="author" content="<%= config.author || '观众' %>" />
+  <meta name="theme-color" content="#FAF9F4" />
+  <meta name="generator" content="Hexo" />
+  <link rel="canonical" href="<%= canonical %>" />
+  <link rel="icon" type="image/svg+xml" href="<%- url_for(theme.favicon || '/img/favicon.svg') %>" />
+  <link rel="apple-touch-icon" href="<%- url_for('/img/avatar.jpg') %>" />
+
+  <meta property="og:type" content="<%= is_post() ? 'article' : 'website' %>" />
+  <meta property="og:title" content="<%= pageTitle %>" />
+  <meta property="og:description" content="<%= desc %>" />
+  <meta property="og:url" content="<%= canonical %>" />
+  <meta property="og:image" content="<%= avatarUrl %>" />
+  <meta property="og:site_name" content="<%= siteTitle %>" />
+  <meta name="twitter:card" content="summary" />
+  <% if (is_post()) { %>
+  <meta property="article:published_time" content="<%= date_xml(page.date) %>" />
+  <meta property="article:modified_time" content="<%= date_xml(page.updated) %>" />
+  <% } %>
+
+  <link rel="alternate" type="application/atom+xml" title="<%= siteTitle %>" href="<%- url_for('/atom.xml') %>" />
+  <link rel="alternate" type="application/rss+xml" title="<%= siteTitle %>" href="<%- url_for('/rss2.xml') %>" />
+  <link rel="stylesheet" href="<%- url_for('/fonts/misans.css') %>?v=1.0.0" />
+  <link rel="stylesheet" href="<%- url_for('/css/audience.css') %>?v=<%= cssVersion %>" />
+  <% if (hasComments) { %>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@waline/client@3.16.2/dist/waline.min.css" />
+  <% } %>
+</head>

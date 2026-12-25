@@ -1,0 +1,25 @@
+<%
+  var groups = site.data && site.data.link ? site.data.link : [];
+  if (!Array.isArray(groups)) groups = [];
+  var avatarColors = ['#534AB7', '#0F6E56', '#993C1D', '#185FA5'];
+  var linkIndex = 0;
+%>
+<% groups.forEach(function (group) { %>
+<section class="card link-group">
+  <h2 class="section-title"><%= group.class_name || '友链' %></h2>
+  <% if (group.class_desc) { %><p class="link-group-desc"><%= group.class_desc %></p><% } %>
+  <ul class="side-list">
+    <% (group.link_list || []).forEach(function (l) { var color = avatarColors[linkIndex % avatarColors.length]; linkIndex++; %>
+    <li>
+      <a class="side-row" href="<%= l.link %>" target="_blank" rel="noopener noreferrer" aria-label="<%= l.name %>">
+        <span class="link-avatar" style="background:<%= color %>" aria-hidden="true"><%= String(l.name || '?').trim().charAt(0).toUpperCase() %><% if (l.avatar && String(l.avatar).trim()) { %><img class="link-avatar-img" src="<%= l.avatar %>" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><% } %></span>
+        <span class="side-text">
+          <b><%= l.name %></b>
+          <span><%= l.descr || String(l.link).replace(/^https?:\/\//, '') %></span>
+        </span>
+      </a>
+    </li>
+    <% }) %>
+  </ul>
+</section>
+<% }) %>

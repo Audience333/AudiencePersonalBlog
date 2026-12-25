@@ -1,0 +1,27 @@
+<%
+  var tags = site.tags ? site.tags.toArray().sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'zh-CN'); }) : [];
+%>
+<section class="card sidebar-card">
+  <h2 class="section-title">关于</h2>
+  <p class="about-name"><%= config.author || '观众' %></p>
+  <p class="about-desc"><%= config.description || '一个记录作品、想法与学习过程的个人网站。' %></p>
+
+  <div class="divider"></div>
+
+  <h2 class="section-title">统计</h2>
+  <div class="stats">
+    <div><b><%= site.posts.length %></b><span>文章</span></div>
+    <div><b><%= site.categories.length %></b><span>栏目</span></div>
+    <div><b><%= site.tags.length %></b><span>标签</span></div>
+  </div>
+
+  <% if (tags.length) { %>
+  <div class="divider"></div>
+  <h2 class="section-title">标签</h2>
+  <div class="tag-list">
+    <% tags.forEach(function (tag) { %>
+    <a class="pill" href="<%- url_for(tag.path) %>"><%= tag.name %></a>
+    <% }) %>
+  </div>
+  <% } %>
+</section>

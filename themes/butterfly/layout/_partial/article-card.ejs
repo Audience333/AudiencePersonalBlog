@@ -1,0 +1,10 @@
+<%
+  var padded = ('00' + (index || 1)).slice(-3);
+%>
+<article class="post-card">
+  <span class="post-no">A-<%= padded %></span>
+  <div class="post-card-main">
+    <h3 class="post-card-title"><a href="<%- url_for(post.path) %>"><%= post.title %></a></h3>
+    <time class="post-card-date" datetime="<%= date_xml(post.date) %>"><%= date(post.date, 'YYYY-MM-DD') %></time>
+  </div>
+</article>

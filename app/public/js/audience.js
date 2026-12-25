@@ -9,6 +9,8 @@
   };
 
   var layer = doc.getElementById('search-layer');
+  var panel = layer ? layer.querySelector('.search-panel') : null;
+  var container = doc.querySelector('.container');
   var input = doc.getElementById('search-input');
   var statusEl = doc.getElementById('search-status');
   var resultsEl = doc.getElementById('search-results');
@@ -149,11 +151,19 @@
     links[activeIndex].scrollIntoView({ block: 'nearest' });
   }
 
+  function focusables() {
+    if (!panel) return [];
+    return Array.prototype.slice.call(panel.querySelectorAll('button, a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+      .filter(function (el) { return el.offsetParent !== null; });
+  }
+
   function openSearch(trigger) {
     if (!layer || !input) return;
     lastTrigger = trigger || null;
     layer.hidden = false;
     body.classList.add('search-open');
+    if (container) container.setAttribute('inert', '');
+    triggers.forEach(function (btn) { btn.setAttribute('aria-expanded', btn === trigger ? 'true' : 'false'); });
     input.value = '';
     if (resultsEl) resultsEl.innerHTML = '';
     if (indexCache) render('');
@@ -165,7 +175,10 @@
     if (!layer || layer.hidden) return;
     layer.hidden = true;
     body.classList.remove('search-open');
-    if (lastTrigger && typeof lastTrigger.focus === 'function') lastTrigger.focus();
+    if (container) container.removeAttribute('inert');
+    triggers.forEach(function (btn) { btn.setAttribute('aria-expanded', 'false'); });
+    var target = lastTrigger || triggers[0];
+    if (target && typeof target.focus === 'function') target.focus();
   }
 
   triggers.forEach(function (btn) {
@@ -175,6 +188,20 @@
   if (layer) {
     layer.addEventListener('click', function (e) {
       if (e.target === layer) closeSearch();
+    });
+    layer.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab') return;
+      var items = focusables();
+      if (!items.length) return;
+      var first = items[0];
+      var last = items[items.length - 1];
+      if (e.shiftKey && (doc.activeElement === first || !panel.contains(doc.activeElement))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && doc.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     });
   }
   if (input) {
@@ -214,6 +241,12 @@
     if (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
       e.preventDefault();
       openSearch(null);
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !e.altKey) {
+      e.preventDefault();
+      if (layer && !layer.hidden) input.focus();
+      else openSearch(null);
     }
   });
 })();

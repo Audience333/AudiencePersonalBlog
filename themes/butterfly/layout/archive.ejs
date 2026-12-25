@@ -1,0 +1,26 @@
+<%
+  var groups = {};
+  var order = [];
+  var counter = 0;
+  site.posts.sort('date', -1).each(function (post) {
+    var y = date(post.date, 'YYYY');
+    if (!groups[y]) { groups[y] = []; order.push(y); }
+    groups[y].push(post);
+  });
+%>
+<header class="card page-header">
+  <p class="hero-label">ARCHIVE · 全部记录</p>
+  <h1 class="page-title">归档</h1>
+  <p class="page-meta">共 <%= site.posts.length %> 篇 · 按年份排列</p>
+</header>
+
+<% order.forEach(function (year) { %>
+<section class="post-group">
+  <h2 class="group-title"><%= year %></h2>
+  <div class="post-cards">
+    <% groups[year].forEach(function (post) { counter++; %>
+    <%- partial('_partial/article-card', { post: post, index: counter }) %>
+    <% }) %>
+  </div>
+</section>
+<% }) %>

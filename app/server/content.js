@@ -1,7 +1,30 @@
 import db, { now } from "./db.js";
-import { excerptFrom, postPath, toIso } from "./util.js";
+import { autoPostSlug, excerptFrom, formatArchiveId, postPath, textStats, toIso } from "./util.js";
 
 export const POST_STATUS = ["draft", "published", "scheduled", "trashed"];
+
+function pickBodyValue(value) {
+  return Array.isArray(value) ? value.filter((v) => v !== undefined && v !== "").pop() : value;
+}
+
+export function resolveStatus(body = {}, current = "draft") {
+  const raw = pickBodyValue(body.status);
+  const intent = pickBodyValue(body.intent);
+  const requested = POST_STATUS.includes(raw) ? raw : "";
+  if (intent === "draft") {
+    // 已发布文章保存草稿不能让它下线：下线必须通过明确的“设为不公开”动作（intent=publish + status=draft）
+    if (current === "published") return "published";
+    return "draft";
+  }
+  if (intent === "publish") {
+    if (requested === "scheduled") return "scheduled";
+    // 已发布文章选中“草稿（不公开）”后点击主按钮，应真正下线而不是重新发布
+    if (requested === "draft" && current === "published") return "draft";
+    return "published";
+  }
+  if (requested && requested !== "trashed") return requested;
+  return POST_STATUS.includes(current) ? current : "draft";
+}
 
 const POST_SELECT = `
   SELECT p.*, c.name AS category_name, c.slug AS category_slug
@@ -37,6 +60,8 @@ export function decoratePosts(posts) {
     tags: tags.get(p.id) || [],
     href: postPath(p),
     thumb: p.cover || firstImage(p.body),
+    archive_label: formatArchiveId(p),
+    reading_minutes: textStats(p.body).minutes,
   }));
 }
 
@@ -63,8 +88,7 @@ export function listPublished({ page = 1, perPage = 10, category = "", tag = "",
 }
 
 export function featuredPost() {
-  const row = db.prepare(`${POST_SELECT} WHERE p.status='published' AND p.published_at <= ? AND p.featured = 1 ORDER BY p.published_at DESC LIMIT 1`).get(now())
-    || db.prepare(`${POST_SELECT} WHERE p.status='published' AND p.published_at <= ? ORDER BY p.published_at DESC LIMIT 1`).get(now());
+  const row = db.prepare(`${POST_SELECT} WHERE p.status='published' AND p.published_at <= ? AND p.featured = 1 ORDER BY p.published_at DESC LIMIT 1`).get(now());
   if (!row) return null;
   return decoratePosts([row])[0];
 }
@@ -142,6 +166,26 @@ export function nextRevision(postId) {
   return (row?.revision || 0) + 1;
 }
 
+export function uniquePostSlug(title, excludeId = null) {
+  const base = autoPostSlug(title);
+  let slug = base;
+  let seq = 2;
+  while (db.prepare("SELECT id FROM posts WHERE slug=? AND id<>?").get(slug, excludeId || 0)) {
+    slug = `${base}-${seq++}`;
+  }
+  return slug;
+}
+
+export function nextArchiveId() {
+  const rows = db.prepare("SELECT archive_id FROM posts WHERE archive_id IS NOT NULL AND archive_id <> ''").all();
+  let max = 0;
+  for (const row of rows) {
+    const match = String(row.archive_id).match(/^X-(\d+)$/i);
+    if (match) max = Math.max(max, Number(match[1]));
+  }
+  return `X-${String(max + 1).padStart(3, "0")}`;
+}
+
 export function savePost(input, { userId = null } = {}) {
   const t = now();
   const category = ensureCategory(input.category);
@@ -166,6 +210,7 @@ export function savePost(input, { userId = null } = {}) {
   if (input.id) {
     const prev = db.prepare("SELECT * FROM posts WHERE id = ?").get(input.id);
     if (!prev) throw new Error("文章不存在");
+    base.archive_id = base.archive_id || prev.archive_id || nextArchiveId();
 
     let slug = prev.slug;
     const requestedSlug = String(input.slug || "").trim().toLowerCase();
@@ -200,12 +245,21 @@ export function savePost(input, { userId = null } = {}) {
     return getPostById(input.id);
   }
 
-  const slug = String(input.slug || "").trim();
-  if (!slug) throw new Error("缺少 slug");
-  if (db.prepare("SELECT id FROM posts WHERE slug = ?").get(slug)) {
-    const err = new Error("slug 已存在");
-    err.code = "SLUG_CONFLICT";
-    throw err;
+  base.archive_id = base.archive_id || nextArchiveId();
+  let slug = String(input.slug || "").trim().toLowerCase();
+  if (!slug) {
+    slug = uniquePostSlug(base.title);
+  } else {
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(slug)) {
+      const err = new Error("slug 只能包含小写字母、数字和连字符。");
+      err.code = "SLUG_INVALID";
+      throw err;
+    }
+    if (db.prepare("SELECT id FROM posts WHERE slug = ?").get(slug)) {
+      const err = new Error("slug 已存在");
+      err.code = "SLUG_CONFLICT";
+      throw err;
+    }
   }
   const info = db.prepare(
     `INSERT INTO posts (slug, title, summary, body, status, published_at, created_at, updated_at, category_id,
@@ -272,6 +326,52 @@ export function neighbors(post) {
     prev: prev ? decoratePosts([prev])[0] : null,
     next: next ? decoratePosts([next])[0] : null,
   };
+}
+
+export function relatedPosts(post, limit = 3) {
+  if (!post) return [];
+  const candidates = decoratePosts(db.prepare(
+    `${POST_SELECT} WHERE p.status='published' AND p.published_at <= ? AND p.id <> ? ORDER BY p.published_at DESC, p.id DESC LIMIT 60`,
+  ).all(now(), post.id));
+  const tagIds = new Set((post.tags || []).map((t) => t.id));
+  return candidates
+    .map((item) => {
+      const shared = (item.tags || []).filter((t) => tagIds.has(t.id)).length;
+      const sameCategory = post.category_id && item.category_id === post.category_id ? 1 : 0;
+      return { item, score: shared * 3 + sameCategory };
+    })
+    .filter((entry) => entry.score > 0)
+    .sort((a, b) => b.score - a.score || String(b.item.published_at).localeCompare(String(a.item.published_at)))
+    .slice(0, limit)
+    .map((entry) => entry.item);
+}
+
+export function randomPublished() {
+  const row = db.prepare(
+    `${POST_SELECT} WHERE p.status='published' AND p.published_at <= ? ORDER BY RANDOM() LIMIT 1`,
+  ).get(now());
+  return row ? decoratePosts([row])[0] : null;
+}
+
+export function countNewComments(since = "") {
+  if (!since) return db.prepare("SELECT COUNT(*) n FROM comments WHERE status <> 'trashed'").get().n;
+  return db.prepare("SELECT COUNT(*) n FROM comments WHERE created_at > ? AND status <> 'trashed'").get(since).n;
+}
+
+export function restoreRevision(postId, revision) {
+  const post = getPostById(postId);
+  if (!post) return null;
+  const rev = db.prepare("SELECT * FROM post_revisions WHERE post_id=? AND revision=?").get(postId, Number(revision));
+  if (!rev) return null;
+  return savePost({
+    ...post,
+    title: rev.title,
+    summary: rev.summary,
+    body: rev.body,
+    extra: parseExtra(rev.meta),
+    category: post.category_name,
+    tags: (post.tags || []).map((t) => t.name),
+  });
 }
 
 export function categoriesWithCounts() {

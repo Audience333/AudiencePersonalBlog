@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title><%= title %> · 管理后台</title>
+  <title><%- helpers.htmlText(title) %> · Au's Blog后台</title>
   <meta name="csrf-token" content="<%= csrf %>" />
   <meta name="robots" content="noindex, nofollow" />
   <link rel="icon" type="image/svg+xml" href="/img/favicon.svg" />
-  <link rel="stylesheet" href="/css/admin.css?v=1.1.0" />
+  <link rel="stylesheet" href="/css/admin.css?v=1.2.0" />
 </head>
 <body>
   <a class="skip-link" href="#admin-content">跳到主内容</a>
@@ -24,7 +24,7 @@
         <a href="/admin/pages" class="<%= section === 'pages' ? 'is-active' : '' %>"<% if (section === 'pages') { %> aria-current="page"<% } %>>页面</a>
         <a href="/admin/media" class="<%= section === 'media' ? 'is-active' : '' %>"<% if (section === 'media') { %> aria-current="page"<% } %>>媒体库</a>
         <p class="nav-group">互动</p>
-        <a href="/admin/comments" class="<%= section === 'comments' ? 'is-active' : '' %>"<% if (section === 'comments') { %> aria-current="page"<% } %>>评论</a>
+        <a href="/admin/comments" class="<%= section === 'comments' ? 'is-active' : '' %>"<% if (section === 'comments') { %> aria-current="page"<% } %>>评论<% if (typeof newComments !== 'undefined' && newComments > 0) { %> <span class="nav-count" aria-label="<%= newComments %> 条新评论"><%= newComments %></span><% } %></a>
         <a href="/admin/links" class="<%= section === 'links' ? 'is-active' : '' %>"<% if (section === 'links') { %> aria-current="page"<% } %>>友链</a>
         <a href="/admin/contacts" class="<%= section === 'contacts' ? 'is-active' : '' %>"<% if (section === 'contacts') { %> aria-current="page"<% } %>>联系方式</a>
         <p class="nav-group">站点</p>

@@ -1,27 +1,63 @@
+<%
+  var extra = post.extra || {};
+  var stack = helpers.stackList(extra.stack);
+  var statusLabel = helpers.workStatusLabel(extra.status);
+  var demoUrl = extra.demo && helpers.isHttpUrl(extra.demo) ? extra.demo : '';
+  var repoUrl = extra.repo && helpers.isHttpUrl(extra.repo) ? extra.repo : '';
+  var isWork = post.category_name === '作品' || stack.length > 0 || !!statusLabel || !!demoUrl || !!repoUrl;
+  var archiveLabel = post.archive_label || helpers.archiveId(post);
+  var pubDate = helpers.formatDate(post.published_at);
+  var updatedDate = post.revision > 1 ? helpers.formatDate(post.updated_at) : '';
+  if (updatedDate === pubDate) updatedDate = '';
+  var commentsEnabled = post.allow_comments && site.comments_enabled === '1';
+  var relatedList = (typeof related !== 'undefined' && related) ? related : [];
+  var isPreview = typeof preview !== 'undefined' && preview;
+%>
 <%- include('partials/site-head', { pageClass: 'page-post' }) %>
 
 <nav class="crumb" aria-label="面包屑">
   <a href="/">首页</a>
   <span aria-hidden="true">/</span>
   <% if (post.category_name) { %><a href="/categories/<%= encodeURIComponent(post.category_slug) %>/"><%= post.category_name %></a><span aria-hidden="true">/</span><% } %>
-  <span class="crumb-current"><%= post.archive_id || ('A-' + String(post.id).padStart(3, '0')) %></span>
+  <span class="crumb-current"><%= archiveLabel %></span>
 </nav>
 
 <header class="card post-header">
-  <p class="hero-label">ARCHIVE · <%= post.archive_id || ('A-' + String(post.id).padStart(3, '0')) %></p>
+  <p class="hero-label">ARCHIVE · <%= archiveLabel %></p>
   <h1 class="post-title"><%= post.title %></h1>
   <p class="post-meta">
-    <time datetime="<%= post.published_at %>"><%= helpers.formatDate(post.published_at) %></time>
-    <% if (post.category_name) { %><span aria-hidden="true">·</span><span><%= post.category_name %></span><% } %>
+    <time datetime="<%= post.published_at %>"><%= pubDate %></time>
+    <% if (updatedDate) { %><span aria-hidden="true">·</span><span>更新于 <%= updatedDate %></span><% } %>
+    <% if (post.category_name) { %><span aria-hidden="true">·</span><a href="/categories/<%= encodeURIComponent(post.category_slug) %>/"><%= post.category_name %></a><% } %>
     <span aria-hidden="true">·</span><span><%= rendered.words %> 字</span>
     <span aria-hidden="true">·</span><span><%= rendered.minutes %> 分钟</span>
+    <% if (commentsEnabled && !isPreview) { %><span aria-hidden="true">·</span><a class="post-meta-link" href="#comments">评论 <%= commentCount %></a><% } %>
   </p>
 </header>
+
+<% if (isWork && (statusLabel || stack.length || demoUrl || repoUrl)) { %>
+<section class="card work-panel" aria-label="作品信息">
+  <div class="work-panel-head">
+    <% if (statusLabel) { %><span class="status-badge"><%= statusLabel %></span><% } %>
+    <% if (demoUrl || repoUrl) { %>
+    <div class="work-actions">
+      <% if (demoUrl) { %><a class="button-primary button-small" href="<%= demoUrl %>" target="_blank" rel="noopener noreferrer">在线体验 ↗</a><% } %>
+      <% if (repoUrl) { %><a class="button-secondary button-small" href="<%= repoUrl %>" target="_blank" rel="noopener noreferrer">查看源码 ↗</a><% } %>
+    </div>
+    <% } %>
+  </div>
+  <% if (stack.length) { %>
+  <div class="stack-list" aria-label="技术栈">
+    <% stack.forEach(function (item) { %><span class="stack-chip"><%= item %></span><% }) %>
+  </div>
+  <% } %>
+</section>
+<% } %>
 
 <article class="card article-card">
   <% if (post.cover) { %>
   <figure class="post-cover">
-    <img src="<%= post.cover %>" alt="<%= (post.extra && post.extra.cover_alt) || post.title %>" decoding="async" />
+    <img <%- helpers.img(post.cover, { alt: extra.cover_alt || post.title, sizes: '(max-width: 760px) 100vw, 700px', loading: 'eager', fetchpriority: 'high' }) %> />
   </figure>
   <% } %>
   <% if (showToc) { %>
@@ -68,9 +104,24 @@
 </nav>
 <% } %>
 
-<% if (post.allow_comments && site.comments_enabled === '1') { %>
-<section class="card comments" id="comments">
-  <h2 class="section-title">评论 <span class="comment-count"><%= commentCount %></span></h2>
+<% if (relatedList.length) { %>
+<section class="related-section" aria-labelledby="related-title">
+  <h2 class="group-title" id="related-title"><span>相关阅读</span></h2>
+  <div class="related-grid">
+    <% relatedList.forEach(function (item) { %>
+    <a class="card related-card" href="<%= item.href %>">
+      <span class="related-no"><%= item.archive_label || helpers.archiveId(item) %></span>
+      <b><%= item.title %></b>
+      <span class="related-meta"><%= helpers.formatDate(item.published_at) %><% if (item.category_name) { %> · <%= item.category_name %><% } %></span>
+    </a>
+    <% }) %>
+  </div>
+</section>
+<% } %>
+
+<% if (commentsEnabled) { %>
+<section class="card comments" id="comments" aria-labelledby="comments-title">
+  <h2 class="section-title" id="comments-title"><span>评论</span> <span class="comment-count"><%= commentCount %></span></h2>
   <p class="comment-intro"><%= site.comment_intro %></p>
 
   <% if (comments.length) { %>
@@ -83,29 +134,29 @@
   <p class="empty-state">还没有评论，欢迎留下第一条。</p>
   <% } %>
 
-  <% if (commentError) { %><p class="form-error" role="alert"><%= commentError %></p><% } %>
+  <% if (commentError) { %><p class="form-error" id="comment-error" role="alert"><%= commentError %></p><% } %>
   <form class="comment-form" id="comment-form" method="post" action="/comments">
     <input type="hidden" name="_csrf" value="<%= csrf %>" />
     <input type="hidden" name="post_id" value="<%= post.id %>" />
     <input type="hidden" name="parent_id" id="comment-parent" value="" />
     <p class="reply-note" id="comment-reply-note" hidden><span></span> <button type="button" id="comment-reply-cancel" hidden>取消回复</button></p>
     <div class="form-grid">
-      <label>昵称
-        <input type="text" name="nick" maxlength="40" required autocomplete="nickname" value="<%= commentValues.nick || '' %>" />
+      <label for="comment-nick">昵称
+        <input id="comment-nick" type="text" name="nick" maxlength="40" required autocomplete="nickname" value="<%= commentValues.nick || '' %>" />
       </label>
-      <label>邮箱（不会公开）
-        <input type="email" name="mail" maxlength="120" required autocomplete="email" value="<%= commentValues.mail || '' %>" />
+      <label for="comment-mail">邮箱（选填，不会公开）
+        <input id="comment-mail" type="email" name="mail" maxlength="120" autocomplete="email" value="<%= commentValues.mail || '' %>" />
       </label>
     </div>
-    <label>评论
-      <textarea name="body" id="comment-body" rows="5" maxlength="2000" required placeholder="写下你的想法…"></textarea>
+    <label for="comment-body">评论
+      <textarea name="body" id="comment-body" rows="5" maxlength="2000" required placeholder="写下你的想法…"><%= commentValues.body || '' %></textarea>
     </label>
     <div class="honeypot" aria-hidden="true">
       <label>网站<input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
     </div>
     <div class="form-actions">
       <button type="submit" class="button-primary">发表评论</button>
-      <span class="form-help">昵称与邮箱为必填，提交后立即发布。</span>
+      <span class="form-help" id="comment-help">昵称必填，邮箱选填；提交后立即发布。</span>
     </div>
   </form>
 </section>

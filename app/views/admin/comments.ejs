@@ -45,8 +45,11 @@
     <div class="comment-admin-body"><%= c.body %></div>
     <details class="comment-admin-details">
       <summary>邮箱与来源</summary>
-      <p>邮箱：<code><%= c.mail || '未提供' %></code></p>
-      <p>页面：<code><%= c.post_slug %></code> · 父评论：<%= c.parent_id || '无' %></p>
+      <div class="comment-admin-detail-body">
+        <p>邮箱：<code><%= helpers.maskEmail(c.mail) %></code></p>
+        <% if (c.mail) { %><details class="email-reveal"><summary>显示完整邮箱</summary><code><%= c.mail %></code></details><% } %>
+        <p>页面：<code><%= c.post_slug %></code> · 父评论：<%= c.parent_id || '无' %></p>
+      </div>
     </details>
     <div class="comment-admin-actions">
       <% if (c.status !== 'published') { %>

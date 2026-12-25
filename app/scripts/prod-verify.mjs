@@ -24,8 +24,9 @@ function ok(name, cond, detail = "") {
 }
 
 const pages = [
-  ["/", "观众 · 作品与博客"],
+  ["/", "Au's Blog"],
   ["/2026/11/19/post-20261119-igqw/", "算法基础"],
+  ["/2026/12/24/post-20261224-2bb7/", "回溯法"],
   ["/2026/10/24/performance-works/", "展演作品"],
   ["/2026/10/01/rhine-archive-terminal/", "莱茵档案终端"],
   ["/2026/09/17/site-begins-here/", "网站从这里开始"],
@@ -43,7 +44,7 @@ for (const [path, needle] of pages) {
   ok(`HTTPS ${path}`, res.status === 200 && html.includes(needle) && !html.includes("<%"), String(res.status));
 }
 
-for (const path of ["/search.xml", "/atom.xml", "/rss2.xml", "/sitemap.xml", "/robots.txt", "/sw.js", "/css/site.css", "/js/admin.js", "/fonts/misans.css", "/img/avatar.jpg"]) {
+for (const path of ["/search.xml", "/atom.xml", "/rss2.xml", "/sitemap.xml", "/robots.txt", "/sw.js", "/css/site.css", "/css/audience.css", "/js/site.js", "/js/audience.js", "/js/admin.js", "/fonts/misans.css", "/img/avatar.jpg"]) {
   const res = await req(path);
   ok(`资源 ${path}`, res.status === 200, String(res.status));
 }
@@ -54,23 +55,51 @@ ok("未知路径返回 404", res.status === 404, String(res.status));
 res = await req("/");
 let html = await res.text();
 ok("首页只有一个 h1", (html.match(/<h1[\s>]/g) || []).length === 1);
-ok("CSP 已启用", /default-src 'self'/.test(res.headers.get("content-security-policy") || ""));
+ok("CSP 已启用且脚本带 nonce", /default-src 'self'/.test(res.headers.get("content-security-policy") || "") && /script-src 'self' 'nonce-/.test(res.headers.get("content-security-policy") || ""));
 ok("HSTS 已启用", /max-age=31536000/.test(res.headers.get("strict-transport-security") || ""));
+ok("首页输出 WebSite 结构化数据", html.includes('type="application/ld+json"') && html.includes('"WebSite"'));
+ok("首页归档编号统一（无 A-X-）", !html.includes("A-X-") && html.includes('class="post-no"'));
+ok("首页提供全部文章入口", html.includes("全部文章") && html.includes('href="/archives/"'));
 
-// 生产评论写入
+res = await req("/2026/12/24/post-20261224-2bb7/");
+html = await res.text();
+ok("文章标题包含站名", /<title>[^<]*回溯法[^<]*·[^<]*Au's Blog<\/title>/.test(html));
+ok("文章输出 BlogPosting 与 BreadcrumbList", html.includes('"BlogPosting"') && html.includes('"BreadcrumbList"'));
+ok("代码块带语言标签与复制按钮", html.includes('class="code-block"') && html.includes("data-copy-code") && html.includes("C++"));
+ok("文章页提供评论锚点入口", html.includes("post-meta-link") && html.includes('href="#comments"'));
+ok("文章页带响应式图片与 OG 元数据", html.includes('property="og:image"') && html.includes('name="twitter:card"'));
+
+res = await req("/about/");
+html = await res.text();
+ok("关于页社交链接带 rel=me", html.includes('rel="noopener noreferrer me"'));
+
+res = await req("/link/");
+html = await res.text();
+ok("友链页展示本站信息与复制按钮", html.includes("site-info-card") && html.includes("本站信息") && html.includes("data-copy-value"));
+ok("友链页没有空白正文卡片", !html.includes('class="article-card"'));
+ok("友链页侧栏不重复展示友链卡片", (html.match(/全部友链 →/g) || []).length === 0);
+
+res = await req("/random/");
+ok("随机文章入口返回 302", res.status === 302 && /\/\d{4}\/\d{2}\/\d{2}\//.test(res.headers.get("location") || ""), String(res.status));
+
+res = await req("/categories/%E6%96%87%E7%AB%A0/");
+html = await res.text();
+ok("栏目页正常渲染", res.status === 200 && html.includes("档案列表"));
+
+// 生产评论写入（不填邮箱）
 const postPath = "/2026/10/24/performance-works/";
 res = await req(postPath);
 html = await res.text();
 const csrf = (html.match(/name="_csrf" value="([^"]+)"/) || [])[1];
 const postId = (html.match(/name="post_id" value="(\d+)"/) || [])[1];
 ok("文章页提供评论表单", !!csrf && !!postId);
-const marker = `PROD_SMOKE_20261209 生产验收评论 ${Date.now()}`;
+const marker = `PROD_SMOKE_20261225 生产验收评论 ${Date.now()}`;
 res = await req("/comments", {
   method: "POST",
   headers: { "content-type": "application/x-www-form-urlencoded", origin: BASE },
-  body: new URLSearchParams({ _csrf: csrf, post_id: postId, nick: "部署验收", mail: "deploy@example.com", body: marker, website: "" }),
+  body: new URLSearchParams({ _csrf: csrf, post_id: postId, nick: "部署验收", mail: "", body: marker, website: "" }),
 });
-ok("生产评论提交成功", res.status === 303, String(res.status));
+ok("生产评论（邮箱选填）提交成功", res.status === 303, String(res.status));
 res = await req(postPath);
 html = await res.text();
 ok("生产评论立即公开", html.includes(marker));

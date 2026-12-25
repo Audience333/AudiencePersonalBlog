@@ -1,0 +1,40 @@
+<%
+  var pageCats = page.categories && page.categories.length ? page.categories.toArray().map(function (c) { return c.name; }) : [];
+  var navItems = [
+    { label: '文章', href: url_for('/categories/文章/'), key: '文章' },
+    { label: '作品', href: url_for('/categories/作品/'), key: '作品' },
+    { label: '资源库', href: url_for('/resource/'), key: '' },
+    { label: '关于', href: url_for('/about/'), key: '' }
+  ];
+  function navActive(item) {
+    if (item.key) {
+      if (pageCats.indexOf(item.key) >= 0) return true;
+      if (page.category === item.key) return true;
+      if (String(page.path || '').indexOf('categories/' + item.key) >= 0) return true;
+      return false;
+    }
+    return typeof is_current === 'function' && is_current(item.href);
+  }
+  var tagline = config.subtitle || '慢慢写，认真做。';
+%>
+<header class="site-header">
+  <a class="site-brand" href="<%- url_for('/') %>">
+    <span class="site-logo">观众</span>
+    <span class="site-tagline"><%= tagline %></span>
+  </a>
+  <nav class="site-nav" aria-label="主导航">
+    <ul>
+      <% navItems.forEach(function (item) { var active = navActive(item); %>
+      <li>
+        <a href="<%- item.href %>" class="<%= active ? 'is-active' : '' %>"<% if (active) { %> aria-current="page"<% } %>><%= item.label %></a>
+      </li>
+      <% }) %>
+    </ul>
+    <button class="nav-search" type="button" data-search-open aria-label="站内检索" title="站内检索（/）">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+        <circle cx="6" cy="6" r="4.25" stroke="currentColor" stroke-width="1.1"></circle>
+        <path d="M9.2 9.2L12.4 12.4" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"></path>
+      </svg>
+    </button>
+  </nav>
+</header>

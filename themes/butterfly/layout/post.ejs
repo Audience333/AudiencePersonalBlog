@@ -1,0 +1,81 @@
+<%
+  var allPosts = site.posts.sort('date', -1).toArray();
+  var fileIndex = 1;
+  for (var i = 0; i < allPosts.length; i++) {
+    if (allPosts[i].path === page.path) { fileIndex = i + 1; break; }
+  }
+  var fileNo = 'A-' + ('00' + fileIndex).slice(-3);
+  var tocHtml = toc(page.content, { list_number: false, max_depth: 3 });
+  var cats = page.categories ? page.categories.toArray() : [];
+  var tags = page.tags ? page.tags.toArray() : [];
+  var catLabel = cats.length ? cats[0].name : '';
+%>
+<nav class="crumb" aria-label="面包屑">
+  <a href="<%- url_for('/') %>">首页</a>
+  <span aria-hidden="true">/</span>
+  <% if (cats.length) { %><a href="<%- url_for(cats[0].path) %>"><%= cats[0].name %></a><span aria-hidden="true">/</span><% } %>
+  <span class="crumb-current"><%= fileNo %></span>
+</nav>
+
+<header class="card post-header">
+  <p class="hero-label">ARCHIVE · <%= fileNo %></p>
+  <h1 class="post-title"><%= page.title %></h1>
+  <p class="post-meta">
+    <time datetime="<%= date_xml(page.date) %>"><%= date(page.date, 'YYYY-MM-DD') %></time>
+    <% if (catLabel) { %><span class="meta-dot" aria-hidden="true">·</span><span><%= catLabel %></span><% } %>
+    <span class="meta-dot" aria-hidden="true">·</span><span><%= wordcount(page.content || '') %> 字</span>
+    <span class="meta-dot" aria-hidden="true">·</span><span><%= min2read(page.content || '') %> 分钟</span>
+  </p>
+</header>
+
+<article class="card article-card">
+  <% if (tocHtml) { %>
+  <nav class="post-toc" aria-label="目录">
+    <h2 class="section-title">目录</h2>
+    <%- tocHtml %>
+  </nav>
+  <div class="divider"></div>
+  <% } %>
+
+  <div class="prose" id="post-body">
+    <%- page.content %>
+  </div>
+
+  <% if (tags.length) { %>
+  <div class="divider"></div>
+  <div class="post-tags" aria-label="标签">
+    <% tags.forEach(function (tag) { %>
+    <a class="pill" href="<%- url_for(tag.path) %>">#<%= tag.name %></a>
+    <% }) %>
+  </div>
+  <% } %>
+
+  <% if (theme.post_copyright && theme.post_copyright.enable && page.copyright !== false) { %>
+  <div class="divider"></div>
+  <footer class="post-license">
+    <p>© <%= config.author || '观众' %> · <%= date(page.date, 'YYYY-MM-DD') %> · 本文采用
+      <a href="<%= theme.post_copyright.license_url || 'https://creativecommons.org/licenses/by-nc-sa/4.0/' %>" target="_blank" rel="noopener noreferrer"><%= theme.post_copyright.license || 'CC BY-NC-SA 4.0' %></a>
+      许可协议
+    </p>
+  </footer>
+  <% } %>
+</article>
+
+<% if (page.prev || page.next) { %>
+<nav class="post-nav" aria-label="相邻文章">
+  <% if (page.prev) { %>
+  <a class="card post-nav-item" href="<%- url_for(page.prev.path) %>">
+    <span>← 上一篇</span>
+    <b><%= page.prev.title %></b>
+  </a>
+  <% } %>
+  <% if (page.next) { %>
+  <a class="card post-nav-item is-next" href="<%- url_for(page.next.path) %>">
+    <span>下一篇 →</span>
+    <b><%= page.next.title %></b>
+  </a>
+  <% } %>
+</nav>
+<% } %>
+
+<%- partial('_partial/comments') %>

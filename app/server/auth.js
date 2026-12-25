@@ -45,9 +45,10 @@ function recordFailure(key) {
 
 export function login(req, res) {
   const key = ipHash(req);
+  const returnTo = safeReturnTo(req.body?.returnTo || req.query?.returnTo || "/admin");
   if (tooMany(key)) {
     return res.status(429).render("admin/login", {
-      title: "登录", error: "尝试过于频繁，请 15 分钟后再试。", username: "", csrf: res.locals.csrf,
+      title: "登录", error: "尝试过于频繁，请 15 分钟后再试。", username: "", csrf: res.locals.csrf, returnTo,
     });
   }
   const username = String(req.body?.username || "").trim();
@@ -58,7 +59,7 @@ export function login(req, res) {
     recordFailure(key);
     audit("login_failed", { detail: username.slice(0, 40), ipHash: key });
     return res.status(401).render("admin/login", {
-      title: "登录", error: "用户名或密码错误。", username, csrf: res.locals.csrf,
+      title: "登录", error: "用户名或密码错误。", username, csrf: res.locals.csrf, returnTo,
     });
   }
   attempts.delete(key);
@@ -79,7 +80,7 @@ export function login(req, res) {
     path: "/",
   });
   audit("login", { userId: user.id, ipHash: key });
-  return res.redirect(safeReturnTo(req.body?.returnTo || req.query?.returnTo || "/admin"));
+  return res.redirect(returnTo);
 }
 
 export function logout(req, res) {

@@ -1,6 +1,8 @@
-# 观众 · 作品与博客
+# Au's Blog
 
-个人博客。从自研 Three.js「莱茵档案终端」（Vite + Node + SQLite）迁移到 **Hexo 8 + butterfly 主题**，配套**自建管理后台** + **Waline 评论**，全部自托管在阿里云 ECS（不依赖 GitHub）。
+> **2026-12-09 更新**：主站已迁移为 `app/` 下的 **Express + EJS + SQLite 动态站点**，文章、设置和评论保存后立即生效，不再执行 Hexo 构建。运行与部署说明见 `app/README.md`。本文以下 Hexo 部署、旧后台和 Waline 章节仅作为回滚参考。
+
+个人博客。从自研 Three.js「莱茵档案终端」（Vite + Node + SQLite）迁移到 **Hexo 8 + 自研「终端档案」主题**，配套**自建管理后台** + **Waline 评论**，全部自托管在阿里云 ECS（不依赖 GitHub）。
 
 > 本文是项目交接/上手文档。更细的 Claude Code 记忆在
 > `C:\Users\Audience\.claude\projects\E--PersonalBlog\memory\`（deploy-workflow.md、hexo-blog-migration.md）。
@@ -11,7 +13,7 @@
 
 | 地址 | 服务 | 技术 |
 | --- | --- | --- |
-| https://audience.ink | 主站（Hexo 静态） | Hexo 8.1.2 + butterfly 5.7.2 |
+| https://audience.ink | 主站（Hexo 静态） | Hexo 8.1.2 + 自研主题 `themes/butterfly` |
 | https://comment.audience.ink | 评论 | Waline（@waline/vercel + SQLite） |
 | https://admin.audience.ink | 管理后台 | Node + Express + better-sqlite3 |
 
@@ -26,7 +28,20 @@
 | `E:\PersonalBlog` | 旧站（Three.js，已下线，仅作数据/参考） |
 
 内容：6 篇文章（3 作品 + 3 文章）+ 3 页面（关于/资源库/友链）+ 3 条友链。
-关键文件：`source/_posts/*.md`（文章）、`source/_data/link.yml`（友链）、`_config.yml` / `_config.butterfly.yml`（配置）、`source/sw.js`（清理旧站 SW 用，勿删）、`ROADMAP.md`（优化方案）。
+关键文件：`source/_posts/*.md`（文章）、`source/_data/link.yml`（友链）、`source/_data/contact.yml`（联系方式）、`source/fonts/`（MiSans 分片）、`_config.yml` / `_config.butterfly.yml`（配置）、`themes/butterfly/`（自研主题，勿删）、`source/sw.js`（清理旧站 SW 用，勿删）、`ROADMAP.md`（优化方案）。
+
+## 主题：首页重构（2026-11-17）
+
+- **设计基准**：`E:\PersonalBlog\audience-ink-frontend-spec.md`。0.5px 细线、12px 卡片圆角、单一紫色强调色 `#534AB7`、字号 10–24px、字重仅 400/500。
+- **响应式宽度**：容器基础 980px，随视口按 `90vw` 流式加宽，2560 屏封顶 1920px；侧栏 196–240px。≥1500px 时首页 Hero 左右分栏、文章列表双列；正文始终限制 700px 可读行宽并居中。
+- **位置**：`themes/butterfly/`。Hexo 会优先加载 `themes/<主题名>`，因此它覆盖了 npm 依赖 `hexo-theme-butterfly`。
+- **为什么还叫 butterfly**：管理后台的「站点设置」与备份逻辑写死了 `_config.butterfly.yml`。保留这个目录名和配置文件名，后台的站名、副标题、简介、作者、头像、备案号继续生效。
+- **依赖**：模板用 EJS，需要 `hexo-renderer-ejs`（已加入 `package.json`）。首次部署要执行一次 `npm install`。
+- **字体**：`source/fonts/` 内置 MiSans 4.003 的 regular(400) / demibold(500) 分片，按字符加载；不依赖外部字体 CDN。全量约 14MB，首次部署会稍慢。
+- **页面**：首页 Hero + 最新文章、归档、文章详情（目录/字数/阅读时长/版权/Waline）、关于/资源库、友链、栏目与标签页；所有页面共用同一套侧栏卡片。
+- **交互**：右上角搜索图标或 `/` 打开站内检索（读取 `search.xml`），`Esc` 关闭；无入场动画、无阴影、无渐变、无位移动画。
+- **数据**：联系方式来自 `source/_data/contact.yml`（后台「联系」页可增删改）；友链仍来自 `source/_data/link.yml`（后台「友链」页）。
+- **注意**：视觉常量在 `themes/butterfly/source/css/audience.css` 的 `:root`；备案号在后台「设置」页填写，留空则页脚不显示。
 
 ## 生产部署（阿里云 ECS）
 
@@ -58,11 +73,13 @@ admin.audience.ink   → reverse_proxy 127.0.0.1:3000
 ```bash
 cd /e/hexo-blog
 npx hexo generate
-tar -czf /tmp/hexo-deploy.tar.gz _config.yml _config.butterfly.yml package.json package-lock.json scaffolds source public ROADMAP.md
+tar -czf /tmp/hexo-deploy.tar.gz _config.yml _config.butterfly.yml package.json package-lock.json scaffolds source public themes ROADMAP.md README.md
 scp -i /e/PersonalBlog/audience.pem /tmp/hexo-deploy.tar.gz root@47.117.109.130:/tmp/
 ssh -i /e/PersonalBlog/audience.pem root@47.117.109.130 \
-  "tar -xzf /tmp/hexo-deploy.tar.gz -C /srv/hexo-blog && chown -R personalblog:personalblog /srv/hexo-blog"
+  "tar -xzf /tmp/hexo-deploy.tar.gz -C /srv/hexo-blog && cd /srv/hexo-blog && npm install --no-audit --no-fund && chown -R personalblog:personalblog /srv/hexo-blog"
 ```
+
+> 首次部署自研主题必须带上 `themes/` 并执行 `npm install`（安装 `hexo-renderer-ejs`）；之后只改文章/样式时也建议保留 `themes`，否则服务器会回退到 npm 里的旧 butterfly。
 
 **管理后台（本地 → 服务器）**：
 ```bash

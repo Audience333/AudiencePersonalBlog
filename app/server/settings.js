@@ -1,7 +1,7 @@
 import db from "./db.js";
 
 const DEFAULTS = {
-  title: "观众 · 作品与博客",
+  title: "Au's Blog",
   subtitle: "慢慢写，认真做。",
   description: "一个记录作品、想法与学习过程的个人网站。",
   author: "观众",
@@ -9,7 +9,9 @@ const DEFAULTS = {
   icp: "",
   police_icp: "",
   police_icp_url: "",
-  footer_note: "audience.ink · Express / SQLite",
+  footer_note: "用文字与代码，记录生活。",
+  favicon: "/img/favicon.svg",
+  share_image: "",
   nav: JSON.stringify([
     { label: "文章", url: "/categories/文章/" },
     { label: "作品", url: "/categories/作品/" },

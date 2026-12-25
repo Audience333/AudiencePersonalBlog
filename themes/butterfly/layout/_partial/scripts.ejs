@@ -1,0 +1,6 @@
+<script>
+  window.AUDIENCE = {
+    searchIndex: <%- JSON.stringify(url_for(config.search && config.search.path ? config.search.path : 'search.xml')) %>
+  };
+</script>
+<script src="<%- url_for('/js/audience.js') %>?v=2.0.0" defer></script>

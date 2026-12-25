@@ -1,0 +1,27 @@
+# 观众 · audience.ink 主题
+# 目录名保持 themes/butterfly，让后台继续读写 _config.butterfly.yml。
+
+avatar:
+  img: /img/avatar.jpg
+
+subtitle:
+  enable: true
+  sub:
+    - 慢慢写，认真做。
+
+footer:
+  icp: ""
+  since: 2026
+
+post_copyright:
+  enable: true
+  license: CC BY-NC-SA 4.0
+  license_url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+comments:
+  use: Waline
+
+waline:
+  serverURL: https://comment.audience.ink
+  pageview: false
+  option: {}

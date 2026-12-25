@@ -1,0 +1,37 @@
+<article class="media-card">
+  <div class="media-thumb"><img src="<%= m.thumb || m.url %>" alt="<%= m.alt || m.original_name %>" width="<%= m.width || '' %>" height="<%= m.height || '' %>" loading="lazy" /></div>
+  <div class="media-info">
+    <b title="<%= m.filename %>"><%= m.original_name %></b>
+    <span><%= m.width || '?' %>×<%= m.height || '?' %> · <%= (m.size / 1024).toFixed(0) %> KB</span>
+    <span class="muted"><%= helpers.formatDate(m.created_at, 'datetime') %></span>
+  </div>
+  <% if (m.usages.posts.length || m.usages.pages.length) { %>
+  <div class="media-usages">
+    <span class="media-usage-label">出现位置</span>
+    <ul>
+      <% m.usages.posts.forEach(function (p) { %>
+      <li><a href="/admin/posts/<%= p.id %>/edit"><%= p.title %></a><span><%= p.archive_id || '自动编号' %><% if (p.count > 1) { %> · <%= p.count %> 次<% } %></span></li>
+      <% }) %>
+      <% m.usages.pages.forEach(function (p) { %>
+      <li><a href="/admin/pages/<%= p.slug %>/edit"><%= p.title %></a><span>页面<% if (p.count > 1) { %> · <%= p.count %> 次<% } %></span></li>
+      <% }) %>
+    </ul>
+  </div>
+  <% } else { %>
+  <div class="media-usages"><span class="media-usage-label">未在任何文章或页面中使用</span></div>
+  <% } %>
+  <div class="media-actions">
+    <button type="button" class="button button-small" data-copy-markdown="<%= m.url %>" data-copy-alt="<%= m.alt || m.original_name %>">插入 Markdown</button>
+    <button type="button" class="button button-small" data-copy-text="<%= m.url %>">复制 URL</button>
+  </div>
+  <form class="media-alt" method="post" action="/admin/media/<%= m.id %>/alt">
+    <input type="hidden" name="_csrf" value="<%= csrf %>" />
+    <label class="sr-only" for="alt-<%= m.id %>">替代文本</label>
+    <input id="alt-<%= m.id %>" type="text" name="alt" value="<%= m.alt %>" placeholder="alt 文本" />
+    <button class="button button-small" type="submit">保存 alt</button>
+  </form>
+  <form method="post" action="/admin/media/<%= m.id %>/delete" class="danger-form" data-confirm="确认删除这张图片？被文章引用的图片会被拒绝。">
+    <input type="hidden" name="_csrf" value="<%= csrf %>" />
+    <button type="submit" class="link-button danger">删除</button>
+  </form>
+</article>

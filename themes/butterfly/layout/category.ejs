@@ -1,0 +1,11 @@
+<header class="card page-header">
+  <p class="hero-label">CATEGORY · 栏目</p>
+  <h1 class="page-title"><%= page.category %></h1>
+  <p class="page-meta">共 <%= page.posts.length %> 篇</p>
+</header>
+
+<section class="post-group">
+  <h2 class="group-title">档案列表</h2>
+  <%- partial('_partial/post-list', { posts: page.posts, startIndex: 1 }) %>
+  <%- partial('_partial/pagination') %>
+</section>

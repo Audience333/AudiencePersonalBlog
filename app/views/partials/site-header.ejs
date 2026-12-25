@@ -17,8 +17,8 @@
       <li><a href="<%= item.url %>" class="<%= active(item.url) ? 'is-active' : '' %>"<% if (active(item.url)) { %> aria-current="page"<% } %>><%= item.label %></a></li>
       <% }) %>
     </ul>
-    <button class="nav-search" type="button" data-search-open aria-label="站内检索" title="站内检索（/）">
-      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+    <button class="nav-search" type="button" data-search-open aria-label="站内检索" aria-haspopup="dialog" aria-controls="search-layer" aria-expanded="false" title="站内检索（/ 或 Ctrl/⌘ + K）">
+      <svg width="15" height="15" viewBox="0 0 14 14" fill="none" aria-hidden="true">
         <circle cx="6" cy="6" r="4.25" stroke="currentColor" stroke-width="1.1"></circle>
         <path d="M9.2 9.2L12.4 12.4" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"></path>
       </svg>

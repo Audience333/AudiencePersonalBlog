@@ -2,7 +2,48 @@ import db from "./db.js";
 import { config } from "./config.js";
 import { allSettings, navItems } from "./settings.js";
 import { allContacts, categoriesWithCounts, groupedLinks, tagsWithCounts } from "./content.js";
-import { formatDate, datetimeLocalValue, policeBeianUrl, postPath, categoryPath, tagPath, dateParts } from "./util.js";
+import { avatarUrlFor } from "./avatar.js";
+import { responsiveInfo } from "./media.js";
+import {
+  dateParts, datetimeLocalValue, formatArchiveId, formatDate, isHttpUrl, maskEmail,
+  policeBeianUrl, postPath, categoryPath, tagPath,
+} from "./util.js";
+
+const WORK_STATUS = {
+  online: "已上线", live: "已上线", active: "已上线", released: "已上线",
+  wip: "开发中", building: "开发中", dev: "开发中",
+  beta: "测试中", maintenance: "维护中", paused: "已暂停", offline: "已下线",
+  archived: "已归档", archive: "已归档",
+};
+
+function workStatusLabel(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  return WORK_STATUS[raw.toLowerCase()] || raw;
+}
+
+function stackList(value) {
+  if (Array.isArray(value)) return value.map((v) => String(v).trim()).filter(Boolean);
+  if (typeof value === "string") return value.split(/[,，、]/).map((v) => v.trim()).filter(Boolean);
+  return [];
+}
+
+function imgAttrs(url, opts = {}) {
+  const info = responsiveInfo(url || "");
+  const attrs = [`src="${htmlAttr(info.src)}"`];
+  if (info.srcset) attrs.push(`srcset="${htmlAttr(info.srcset)}"`);
+  if (opts.sizes) attrs.push(`sizes="${htmlAttr(opts.sizes)}"`);
+  if (info.width && info.height) attrs.push(`width="${info.width}" height="${info.height}"`);
+  attrs.push(`alt="${htmlAttr(opts.alt || "")}"`);
+  if (opts.className) attrs.push(`class="${htmlAttr(opts.className)}"`);
+  const eager = opts.loading === "eager";
+  attrs.push(`loading="${eager ? "eager" : "lazy"}"`);
+  if (opts.fetchpriority) attrs.push(`fetchpriority="${htmlAttr(opts.fetchpriority)}"`);
+  attrs.push('decoding="async"');
+  if (opts.ariaHidden) attrs.push('aria-hidden="true"');
+  attrs.push(`data-full="${htmlAttr(info.src)}"`);
+  return attrs.join(" ");
+}
 
 export function siteLocals(req, res, next) {
   const site = allSettings();
@@ -18,16 +59,35 @@ export function siteLocals(req, res, next) {
     tags,
     contacts,
     links,
-    stats: {
-      posts: db.prepare("SELECT COUNT(*) n FROM posts WHERE status='published'").get().n,
-      categories: categories.length,
-      tags: tags.length,
-    },
   };
   res.locals.year = Number(dateParts(new Date().toISOString()).year);
   res.locals.currentPath = req.path;
-  res.locals.helpers = { formatDate, datetimeLocal: datetimeLocalValue, policeBeianUrl, postPath, categoryPath, tagPath };
+  res.locals.helpers = {
+    formatDate,
+    datetimeLocal: datetimeLocalValue,
+    policeBeianUrl,
+    postPath,
+    categoryPath,
+    tagPath,
+    linkAvatar: avatarUrlFor,
+    archiveId: formatArchiveId,
+    maskEmail,
+    img: imgAttrs,
+    workStatusLabel,
+    stackList,
+    isHttpUrl,
+    htmlText,
+    htmlAttr,
+  };
   next();
+}
+
+export function htmlText(value) {
+  return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+export function htmlAttr(value) {
+  return htmlText(value).replace(/"/g, "&quot;");
 }
 
 export function isActive(path, target) {

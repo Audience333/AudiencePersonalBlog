@@ -1,0 +1,16 @@
+<%
+  var excerptSource = post.description || post.excerpt || post.content || '';
+  var excerpt = truncate(strip_html(excerptSource).replace(/\s+/g, ' ').trim(), { length: theme.index_post_content && theme.index_post_content.length ? theme.index_post_content.length : 96 });
+  var category = post.categories && post.categories.length ? post.categories.first().name : '未分类';
+  var padded = ('00' + (index || 1)).slice(-3);
+%>
+<a class="row" href="<%- url_for(post.path) %>">
+  <span class="row-index">A-<%= padded %></span>
+  <time class="row-date" datetime="<%= date_xml(post.date) %>"><%= date(post.date, 'YYYY.MM.DD') %></time>
+  <span class="row-main">
+    <b class="row-title"><%= post.title %></b>
+    <% if (excerpt) { %><span class="row-desc"><%= excerpt %></span><% } %>
+  </span>
+  <span class="row-cat"><%= category %></span>
+  <span class="row-arrow" aria-hidden="true">→</span>
+</a>

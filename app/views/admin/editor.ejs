@@ -1,9 +1,15 @@
 <%
   var p = post || {};
   var tagText = post && post.tags ? post.tags.map(function (t) { return t.name; }).join(', ') : '';
-  var extraText = post && post.extra && Object.keys(post.extra).length ? JSON.stringify(post.extra, null, 2) : '';
+  var ex = (post && post.extra) ? post.extra : {};
+  var knownExtra = ['stack', 'demo', 'repo', 'status', 'cover_alt'];
+  var unknownExtra = {};
+  Object.keys(ex).forEach(function (key) { if (knownExtra.indexOf(key) === -1) unknownExtra[key] = ex[key]; });
+  var extraRawText = Object.keys(unknownExtra).length ? JSON.stringify(unknownExtra, null, 2) : '';
+  var stackText = Array.isArray(ex.stack) ? ex.stack.join(', ') : (ex.stack ? String(ex.stack) : '');
   var publishedValue = post ? helpers.datetimeLocal(post.published_at || post.created_at) : helpers.datetimeLocal(new Date().toISOString());
   var statusValue = post ? post.status : 'draft';
+  var isPublished = post && post.status === 'published';
 %>
 <%- include('partials/head') %>
 
@@ -14,9 +20,14 @@
     <p class="save-state" id="save-state" role="status"><%= ok || (post ? '所有更改已保存' : '尚未保存') %></p>
   </div>
   <div class="editor-actions">
-    <% if (post) { %><a class="button" href="/admin/posts/<%= post.id %>/preview" target="_blank" rel="noopener">打开预览</a><% } %>
+    <% if (post) { %><a class="button" href="/admin/posts/<%= post.id %>/preview" target="_blank" rel="noopener" title="打开服务器上已保存的版本，不包含本机未保存修改">查看已保存版本</a><% } %>
+    <% if (isPublished) { %>
+    <button type="button" class="button" id="save-local" title="仅保存到本机，不会改变线上文章">保存到本机</button>
+    <button type="submit" form="editor-form" name="intent" value="publish" class="button-primary">更新线上</button>
+    <% } else { %>
     <button type="submit" form="editor-form" name="intent" value="draft" class="button">保存草稿</button>
-    <button type="submit" form="editor-form" name="intent" value="publish" class="button-primary"><%= post && post.status === 'published' ? '更新线上' : '发布' %></button>
+    <button type="submit" form="editor-form" name="intent" value="publish" class="button-primary"><%= post && post.status === 'scheduled' ? '保存定时' : '发布' %></button>
+    <% } %>
   </div>
 </div>
 
@@ -34,8 +45,9 @@
       </div>
       <div class="editor-tools">
         <button type="button" class="button button-ghost" id="open-media">插入图片</button>
+        <button type="button" class="button button-ghost" id="paste-image">粘贴剪贴板图片</button>
         <button type="button" class="button button-ghost" id="open-import">导入 Markdown</button>
-        <span class="editor-hint">Ctrl / ⌘ + S 保存草稿</span>
+        <span class="editor-hint">支持 Ctrl / ⌘ + V 粘贴截图 · Ctrl / ⌘ + S 保存</span>
       </div>
     </div>
     <div class="editor-panes">
@@ -53,13 +65,13 @@
         <input id="f-title" type="text" name="title" required maxlength="200" value="<%= p.title || '' %>" />
       </div>
       <div class="field">
-        <label for="f-slug">Slug</label>
-        <% if (post && post.status === 'published') { %>
-        <input id="f-slug" type="text" value="<%= p.slug %>" readonly />
-        <p class="field-help">已发布地址保持不变；如需修改请先转为草稿。</p>
+        <label for="f-slug">链接标识（slug）</label>
+        <% if (isPublished) { %>
+        <p class="field-readonly"><code><%= p.slug %></code></p>
+        <p class="field-help">文章已发布，地址保持锁定以避免旧链接失效。</p>
         <% } else { %>
-        <input id="f-slug" type="text" name="slug" required pattern="[a-z0-9][a-z0-9-]*" placeholder="my-new-post" value="<%= p.slug || '' %>" />
-        <p class="field-help">小写字母、数字和连字符；草稿可随时修改。</p>
+        <input id="f-slug" type="text" name="slug" value="<%= p.slug || '' %>" pattern="[a-z0-9][a-z0-9-]*" maxlength="80" placeholder="留空自动生成，如 hello-world" autocomplete="off" spellcheck="false" />
+        <p class="field-help">只能使用小写字母、数字和连字符；发布前可修改，发布后锁定。</p>
         <% } %>
       </div>
       <div class="field">
@@ -73,11 +85,15 @@
       <div class="field">
         <label for="f-status">状态</label>
         <select id="f-status" name="status">
-          <option value="draft" <%= statusValue === 'draft' || statusValue === 'trashed' ? 'selected' : '' %>>草稿（不公开）</option>
+          <option value="draft" <%= (statusValue === 'draft' || statusValue === 'trashed') ? 'selected' : '' %>>草稿（不公开）</option>
           <option value="published" <%= statusValue === 'published' ? 'selected' : '' %>>已发布</option>
           <option value="scheduled" <%= statusValue === 'scheduled' ? 'selected' : '' %>>定时</option>
         </select>
-        <p class="field-help">点“发布”应用所选状态；选“定时”则到发布时间后自动上线。</p>
+        <% if (isPublished) { %>
+        <p class="field-help">修改后可直接“更新线上”；“保存到本机”不会改变线上内容。选择“草稿（不公开）”后点击“设为不公开”才会下线。</p>
+        <% } else { %>
+        <p class="field-help">草稿不会公开；选择“定时”并点击按钮后，到达发布时间自动上线。</p>
+        <% } %>
       </div>
       <div class="check-row">
         <label><input type="checkbox" name="featured" value="1" <%= p.featured ? 'checked' : '' %> /> 首页精选</label>
@@ -96,11 +112,12 @@
       </div>
       <div class="field">
         <label for="f-tags">标签</label>
-        <input id="f-tags" type="text" name="tags" value="<%= tagText %>" placeholder="用逗号分隔" />
+        <input id="f-tags" type="text" name="tags" value="<%= tagText %>" placeholder="用逗号分隔，如 算法, 笔记" />
       </div>
       <div class="field">
-        <label for="f-archive">永久编号</label>
-        <input id="f-archive" type="text" name="archive_id" value="<%= p.archive_id || '' %>" placeholder="X-004（可选）" />
+        <span class="field-label">永久编号</span>
+        <p class="field-readonly"><code><%= p.archive_id || '保存后自动生成' %></code></p>
+        <p class="field-help">系统会自动分配编号，无需手动填写。</p>
       </div>
       <div class="field">
         <label for="f-cover">封面</label>
@@ -111,14 +128,43 @@
         <div id="cover-preview" class="cover-preview" <%= p.cover ? '' : 'hidden' %>>
           <% if (p.cover) { %><img src="<%= p.cover %>" alt="封面预览" /><% } %>
         </div>
-        <p class="field-help">封面会显示在首页卡片和文章顶部；也可留空。</p>
+        <p class="field-help">封面会显示在首页卡片和文章顶部；也可留空使用正文首图。</p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title">作品信息</h2>
+      <p class="field-help" style="margin: 0 0 10px;">用于“作品”类文章：在文章页展示技术栈、状态和体验 / 源码按钮；普通文章可留空。</p>
+      <div class="field">
+        <label for="f-extra-stack">技术栈</label>
+        <input id="f-extra-stack" type="text" name="extra_stack" value="<%= stackText %>" placeholder="TypeScript, Three.js, Node.js" maxlength="300" />
+        <p class="field-help">用逗号分隔，显示为标签。</p>
+      </div>
+      <div class="field">
+        <label for="f-extra-status">项目状态</label>
+        <input id="f-extra-status" type="text" name="extra_status" value="<%= ex.status || '' %>" list="work-status-list" placeholder="在线 / 开发中 / 已归档" maxlength="40" />
+        <datalist id="work-status-list">
+          <option value="在线"></option><option value="开发中"></option><option value="维护中"></option><option value="已归档"></option><option value="已下线"></option>
+        </datalist>
+      </div>
+      <div class="field">
+        <label for="f-extra-demo">在线体验地址</label>
+        <input id="f-extra-demo" type="url" name="extra_demo" value="<%= ex.demo || '' %>" placeholder="https://" maxlength="500" />
+      </div>
+      <div class="field">
+        <label for="f-extra-repo">源码地址</label>
+        <input id="f-extra-repo" type="url" name="extra_repo" value="<%= ex.repo || '' %>" placeholder="https://github.com/…" maxlength="500" />
+      </div>
+      <div class="field">
+        <label for="f-extra-cover-alt">封面替代文本</label>
+        <input id="f-extra-cover-alt" type="text" name="extra_cover_alt" value="<%= ex.cover_alt || '' %>" maxlength="300" placeholder="描述封面图片内容（可选）" />
       </div>
       <details class="advanced">
-        <summary>作品与扩展元数据</summary>
+        <summary>其他扩展元数据（JSON）</summary>
         <div class="field">
-          <label for="f-extra">扩展字段（JSON）</label>
-          <textarea id="f-extra" name="extra" rows="6" spellcheck="false" placeholder='{"stack":["Hexo"],"demo":"https://…"}'><%= extraText %></textarea>
-          <p class="field-help">支持 stack、demo、repo、status 等作品字段；留空表示无。</p>
+          <label for="f-extra-raw">未知扩展字段</label>
+          <textarea id="f-extra-raw" name="extra_raw" rows="5" spellcheck="false" placeholder='{"customField": "value"}'><%= extraRawText %></textarea>
+          <p class="field-help">保留 Markdown 导入时携带的未知字段；上面的作品字段优先。</p>
         </div>
       </details>
     </section>
@@ -128,9 +174,13 @@
       <h2 class="panel-title">版本记录</h2>
       <ul class="revision-list">
         <% revisions.slice(0, 8).forEach(function (r) { %>
-        <li><b>#<%= r.revision %></b><span><%= helpers.formatDate(r.created_at, 'datetime') %></span></li>
+        <li>
+          <a href="/admin/posts/<%= post.id %>/revisions/<%= r.revision %>">#<%= r.revision %></a>
+          <span><%= helpers.formatDate(r.created_at, 'datetime') %></span>
+        </li>
         <% }) %>
       </ul>
+      <p class="field-help">点击版本号可查看内容并恢复到该版本。</p>
     </section>
     <% } %>
   </aside>
@@ -194,8 +244,9 @@
       <label class="sr-only" for="media-upload-alt">图片说明</label>
       <input id="media-upload-alt" type="text" placeholder="图片说明（可选，用作图注）" maxlength="200" />
       <button type="button" class="button-primary button-small" id="media-upload-btn">上传</button>
+      <button type="button" class="button button-small" id="media-paste-clipboard">从剪贴板粘贴</button>
     </div>
-    <p class="field-help" id="media-status">选择已有图片，或上传新图片。也支持直接粘贴、拖放图片到正文。</p>
+    <p class="field-help" id="media-status">选择已有图片，或上传新图片。上传后会自动生成 WebP 缩略图。也支持直接在正文中按 Ctrl / ⌘ + V 粘贴截图，或拖放图片到正文。</p>
     <div id="media-picker" class="media-picker"></div>
   </div>
   <div class="dialog-actions">

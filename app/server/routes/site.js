@@ -2,10 +2,13 @@ import express from "express";
 import db, { audit, now } from "../db.js";
 import { renderMarkdown } from "../markdown.js";
 import {
-  archiveYears, categoriesWithCounts, commentsForPost, countComments, featuredPost, getPage,
-  getPublishedBySlug, groupedLinks, listPublished, neighbors, tagsWithCounts,
+  archiveYears, categoriesWithCounts, commentsForPost, countComments, decoratePosts, featuredPost, getPage,
+  getPostById, getPublishedBySlug, groupedLinks, listPublished, neighbors, randomPublished, relatedPosts,
+  tagsWithCounts,
 } from "../content.js";
 import { allSettings } from "../settings.js";
+import { loadRemoteAvatar } from "../avatar.js";
+import { notifyNewComment } from "../notify.js";
 import { dateParts, ipHash } from "../util.js";
 import { atomXml, robotsTxt, rssXml, searchXml, sitemapXml } from "../feeds.js";
 
@@ -63,6 +66,29 @@ function renderHome(req, res, page = 1) {
   });
 }
 
+function renderPost(req, res, post, extra = {}) {
+  const rendered = extra.rendered || renderMarkdown(post.body);
+  const { prev, next: nextPost } = neighbors(post);
+  const showToc = rendered.toc.filter((t) => t.level <= 3).length >= 3;
+  const commentsOn = post.allow_comments && allSettings().comments_enabled === "1";
+  const status = extra.status || 200;
+  res.status(status).render("post", {
+    title: `${post.title} · ${allSettings().title}`,
+    description: post.summary,
+    post,
+    rendered,
+    showToc,
+    prev,
+    nextPost,
+    related: relatedPosts(post, 3),
+    comments: commentsOn ? commentsForPost(post.id) : [],
+    commentCount: countComments(post.id),
+    commentError: extra.commentError || "",
+    commentValues: extra.commentValues || {},
+    preview: false,
+  });
+}
+
 router.get("/", (req, res) => renderHome(req, res, 1));
 router.get("/page/:page(\\d+)/", (req, res, next) => {
   const page = Number(req.params.page);
@@ -70,6 +96,17 @@ router.get("/page/:page(\\d+)/", (req, res, next) => {
   renderHome(req, res, page);
 });
 router.get("/page/:page", (req, res) => res.redirect(301, `/page/${Number(req.params.page) || 1}/`));
+
+router.get("/random", (req, res, next) => {
+  const post = randomPublished();
+  if (!post) return next();
+  res.redirect(302, post.href);
+});
+router.get("/random/", (req, res, next) => {
+  const post = randomPublished();
+  if (!post) return next();
+  res.redirect(302, post.href);
+});
 
 router.get("/:year(\\d{4})/:month(\\d{2})/:day(\\d{2})/:slug/", (req, res, next) => {
   const post = getPublishedBySlug(req.params.slug);
@@ -80,52 +117,46 @@ router.get("/:year(\\d{4})/:month(\\d{2})/:day(\\d{2})/:slug/", (req, res, next)
   if (expected.join("-") !== actual.join("-")) {
     return res.redirect(301, `/${actual.join("/")}/${post.slug}/`);
   }
-  const rendered = renderMarkdown(post.body);
-  const { prev, next: nextPost } = neighbors(post);
-  const showToc = rendered.toc.filter((t) => t.level <= 3).length >= 3;
-  res.render("post", {
-    title: post.title,
-    description: post.summary,
-    post,
-    rendered,
-    showToc,
-    prev,
-    nextPost,
-    comments: post.allow_comments ? commentsForPost(post.id) : [],
-    commentCount: countComments(post.id),
-    commentError: "",
-    commentValues: {},
-    preview: false,
-  });
+  renderPost(req, res, post);
 });
 
-router.get("/categories/:name/", (req, res, next) => {
-  const category = categoriesWithCounts().find((c) => c.slug === req.params.name);
-  if (!category) return next();
-  const result = listPublished({ page: 1, perPage: 100, category: category.slug });
+function renderTerm(res, { kind, slug, page }) {
+  const isCategory = kind === "category";
+  const term = isCategory
+    ? categoriesWithCounts().find((c) => c.slug === slug)
+    : tagsWithCounts().find((t) => t.slug === slug);
+  if (!term) return null;
+  const perPage = 10;
+  const result = listPublished({ page, perPage, [kind]: term.slug });
+  if (page > 1 && !result.posts.length) return null;
+  const basePath = isCategory
+    ? `/categories/${encodeURIComponent(term.slug)}/`
+    : `/tags/${encodeURIComponent(term.slug)}/`;
+  const name = isCategory ? term.name : `#${term.name}`;
   res.render("term", {
-    title: `${category.name} · ${allSettings().title}`,
-    description: `${category.name}栏目下的全部文章`,
-    termType: "CATEGORY · 栏目",
-    termName: category.name,
+    title: `${isCategory ? term.name : `#${term.name}`} · ${allSettings().title}`,
+    description: isCategory ? `${term.name}栏目下的全部文章` : `${term.name}标签下的全部文章`,
+    termType: isCategory ? "CATEGORY · 栏目" : "TAG · 标签",
+    termName: name,
     posts: result.posts,
     total: result.total,
+    page,
+    pages: result.pages,
+    pager: pager(basePath, page, result.pages),
   });
-});
+  return true;
+}
 
-router.get("/tags/:name/", (req, res, next) => {
-  const tag = tagsWithCounts().find((t) => t.slug === req.params.name);
-  if (!tag) return next();
-  const result = listPublished({ page: 1, perPage: 100, tag: tag.slug });
-  res.render("term", {
-    title: `#${tag.name} · ${allSettings().title}`,
-    description: `${tag.name}标签下的全部文章`,
-    termType: "TAG · 标签",
-    termName: `#${tag.name}`,
-    posts: result.posts,
-    total: result.total,
+for (const [kind, base] of [["category", "categories"], ["tag", "tags"]]) {
+  router.get(`/${base}/:name/`, (req, res, next) => {
+    if (!renderTerm(res, { kind, slug: req.params.name, page: 1 })) return next();
   });
-});
+  router.get(`/${base}/:name/page/:page(\\d+)/`, (req, res, next) => {
+    const page = Number(req.params.page);
+    if (!Number.isInteger(page) || page < 1) return next();
+    if (!renderTerm(res, { kind, slug: req.params.name, page })) return next();
+  });
+}
 
 router.get("/archives/", (req, res) => {
   const months = archiveYears();
@@ -164,7 +195,7 @@ for (const slug of ["about", "resource", "link"]) {
       title: `${page.title} · ${allSettings().title}`,
       description: page.summary || allSettings().description,
       page,
-      rendered: renderMarkdown(page.body),
+      rendered: renderMarkdown(page.body, { relMe: slug === "about" }),
       linkGroups: slug === "link" ? groupedLinks() : [],
       showComments: false,
     });
@@ -176,6 +207,24 @@ router.get("/atom.xml", (_req, res) => res.type("application/atom+xml").send(ato
 router.get("/rss2.xml", (_req, res) => res.type("application/rss+xml").send(rssXml()));
 router.get("/sitemap.xml", (_req, res) => res.type("application/xml").send(sitemapXml()));
 router.get("/robots.txt", (_req, res) => res.type("text/plain").send(robotsTxt()));
+
+// 友链头像代理：服务端读取远程头像，绕过防盗链/混合内容限制，并缓存结果
+router.get("/img/avatar/:id(\\d+)", async (req, res) => {
+  const link = db.prepare("SELECT id, url, avatar FROM links WHERE id=?").get(Number(req.params.id));
+  if (!link || !String(link.avatar || "").trim()) {
+    res.setHeader("Cache-Control", "public, max-age=300");
+    return res.status(404).end();
+  }
+  const image = await loadRemoteAvatar(link);
+  if (!image) {
+    res.setHeader("Cache-Control", "public, max-age=300");
+    return res.status(404).end();
+  }
+  res.setHeader("Content-Type", image.type);
+  res.setHeader("Cache-Control", "public, max-age=86400");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.send(image.body);
+});
 
 router.get("/healthz", (_req, res) => {
   const row = db.prepare("SELECT 1 AS ok").get();
@@ -189,7 +238,7 @@ function postUrl(post) {
 
 router.post("/comments", (req, res, next) => {
   const postId = Number(req.body.post_id);
-  const row = db.prepare("SELECT * FROM posts WHERE id=? AND status='published'").get(postId);
+  const row = db.prepare("SELECT * FROM posts WHERE id=? AND status='published' AND published_at <= ?").get(postId, now());
   if (!row) return next();
   if (!allowedToComment(req)) {
     return res.status(429).render("error", { title: "评论过于频繁", status: 429, message: "请稍后再试。" });
@@ -202,7 +251,7 @@ router.post("/comments", (req, res, next) => {
   const errors = [];
   if (String(req.body.website || "")) errors.push("提交被拒绝。");
   if (!values.nick) errors.push("请填写昵称。");
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.mail)) errors.push("请填写有效邮箱。");
+  if (values.mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.mail)) errors.push("邮箱格式不正确，或留空。");
   if (values.body.length < 2) errors.push("评论内容太短。");
   if (values.body.length > 2000) errors.push("评论内容不能超过 2000 字。");
 
@@ -213,14 +262,11 @@ router.post("/comments", (req, res, next) => {
   }
 
   if (errors.length) {
-    const post = { ...row, href: postUrl(row), tags: [] };
-    const rendered = renderMarkdown(row.body);
-    const { prev, next: nextPost } = neighbors(post);
-    return res.status(400).render("post", {
-      title: row.title, description: row.summary, post, rendered,
-      showToc: rendered.toc.length >= 3, prev, nextPost,
-      comments: commentsForPost(row.id), commentCount: countComments(row.id),
-      commentError: errors.join(" "), commentValues: values, preview: false,
+    const post = getPostById(row.id);
+    return renderPost(req, res, post, {
+      status: 400,
+      commentError: errors.join(" "),
+      commentValues: values,
     });
   }
 
@@ -232,6 +278,7 @@ router.post("/comments", (req, res, next) => {
     values.nick, values.mail, values.body, t, ipHash(req), String(req.get("user-agent") || "").slice(0, 200));
   recordComment(req);
   audit("comment_created", { targetType: "post", targetId: postId, detail: `comment:${info.lastInsertRowid}`, ipHash: ipHash(req) });
+  notifyNewComment({ nick: values.nick, body: values.body }, row);
   res.redirect(303, `${postUrl(row)}#comment-${info.lastInsertRowid}`);
 });
 

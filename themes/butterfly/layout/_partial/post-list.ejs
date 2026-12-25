@@ -1,0 +1,9 @@
+<%
+  var rows = posts && posts.toArray ? posts.toArray() : (posts || []);
+  var start = typeof startIndex === 'number' ? startIndex : 1;
+%>
+<div class="post-cards">
+  <% rows.forEach(function (post, i) { %>
+  <%- partial('_partial/article-card', { post: post, index: start + i }) %>
+  <% }) %>
+</div>

@@ -16,7 +16,29 @@
     <div class="field"><label for="s-description">简介</label><textarea id="s-description" name="description" rows="2" maxlength="500"><%= settings.description %></textarea></div>
     <div class="form-grid">
       <div class="field"><label for="s-author">作者</label><input id="s-author" type="text" name="author" value="<%= settings.author %>" maxlength="60" /></div>
-      <div class="field"><label for="s-avatar">头像路径</label><input id="s-avatar" type="text" name="avatar" value="<%= settings.avatar %>" maxlength="300" /></div>
+      <div class="field">
+        <label for="s-avatar">头像路径</label>
+        <div class="cover-control">
+          <input id="s-avatar" type="text" name="avatar" value="<%= settings.avatar %>" maxlength="300" />
+          <button type="button" class="button button-small" data-media-pick="s-avatar">选择</button>
+        </div>
+      </div>
+    </div>
+    <div class="form-grid">
+      <div class="field">
+        <label for="s-share-image">默认分享图</label>
+        <div class="cover-control">
+          <input id="s-share-image" type="text" name="share_image" value="<%= settings.share_image || '' %>" maxlength="300" placeholder="留空使用头像" />
+          <button type="button" class="button button-small" data-media-pick="s-share-image">选择</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="s-favicon">站点图标</label>
+        <div class="cover-control">
+          <input id="s-favicon" type="text" name="favicon" value="<%= settings.favicon || '/img/favicon.svg' %>" maxlength="300" />
+          <button type="button" class="button button-small" data-media-pick="s-favicon">选择</button>
+        </div>
+      </div>
     </div>
     <div class="form-grid">
       <div class="field"><label for="s-icp">工信部备案号</label><input id="s-icp" type="text" name="icp" value="<%= settings.icp %>" placeholder="如 京ICP备12345678号-1，留空则页脚不显示" maxlength="100" /></div>
@@ -40,17 +62,31 @@
 
   <section class="panel">
     <h2 class="panel-title">导航</h2>
-    <div class="field">
-      <label for="s-nav">导航项（JSON）</label>
-      <textarea id="s-nav" name="nav" rows="8" spellcheck="false" class="code-input"><%= navJson %></textarea>
-      <p class="field-help">每项包含 label 与 url，例如 {"label":"文章","url":"/categories/文章/"}。</p>
+    <div id="nav-rows" class="nav-rows">
+      <% navItems.forEach(function (item) { %>
+      <div class="nav-row">
+        <div class="field"><label>标签<input type="text" name="nav_label" value="<%= item.label %>" maxlength="40" placeholder="文章" /></label></div>
+        <div class="field"><label>链接<input type="text" name="nav_url" value="<%= item.url %>" maxlength="300" placeholder="/categories/文章/ 或 https://" /></label></div>
+        <button type="button" class="button button-small" data-remove-nav aria-label="删除这一项">删除</button>
+      </div>
+      <% }) %>
     </div>
+    <button type="button" class="button button-small" id="add-nav-row">+ 添加导航项</button>
+    <p class="field-help">标签和链接需要同时填写；链接以 / 或 http(s):// 开头。空行会被忽略。</p>
+    <template id="nav-row-template">
+      <div class="nav-row">
+        <div class="field"><label>标签<input type="text" name="nav_label" value="" maxlength="40" placeholder="文章" /></label></div>
+        <div class="field"><label>链接<input type="text" name="nav_url" value="" maxlength="300" placeholder="/archives/" /></label></div>
+        <button type="button" class="button button-small" data-remove-nav aria-label="删除这一项">删除</button>
+      </div>
+    </template>
   </section>
 
   <section class="panel">
     <h2 class="panel-title">评论</h2>
     <div class="check-row"><label><input type="checkbox" name="comments_enabled" value="1" <%= settings.comments_enabled === '1' ? 'checked' : '' %> /> 允许访客评论</label></div>
     <div class="field"><label for="s-comment-intro">评论说明</label><textarea id="s-comment-intro" name="comment_intro" rows="2" maxlength="300"><%= settings.comment_intro %></textarea></div>
+    <p class="field-help">评论提交后立即公开；如需外部实时提醒，可在服务器 .env 配置 COMMENT_NOTIFY_URL（可选 Webhook）。</p>
   </section>
 
   <div class="sticky-actions">

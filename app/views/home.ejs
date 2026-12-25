@@ -2,23 +2,24 @@
 
 <section class="card hero">
   <p class="hero-label">ARCHIVE · <%= site.author %></p>
-  <h1 class="hero-title"><%= site.hero_title || site.title %></h1>
+  <h1 class="hero-title"><%- helpers.htmlText(site.hero_title || site.title) %></h1>
   <p class="hero-meta"><span><%= site.subtitle %></span></p>
   <p class="hero-excerpt"><%= site.hero_text || site.description %></p>
 </section>
 
 <% if (featured) { %>
 <section class="post-group">
-  <h2 class="group-title">精选</h2>
+  <h2 class="group-title"><span>精选</span></h2>
   <article class="card featured-card">
     <% if (featured.thumb) { %>
-    <div class="featured-cover"><img src="<%= featured.thumb %>" alt="" loading="lazy" decoding="async" /></div>
+    <div class="featured-cover"><img <%- helpers.img(featured.thumb, { alt: '', sizes: '(max-width: 760px) 100vw, (max-width: 1500px) 72vw, 1100px' }) %> /></div>
     <% } %>
     <p class="hero-label"><%= site.hero_label %></p>
     <h3 class="featured-title"><a href="<%= featured.href %>"><%= featured.title %></a></h3>
     <p class="hero-meta">
       <time datetime="<%= featured.published_at %>"><%= helpers.formatDate(featured.published_at) %></time>
       <% if (featured.category_name) { %><span aria-hidden="true">·</span><span><%= featured.category_name %></span><% } %>
+      <% if (featured.reading_minutes) { %><span aria-hidden="true">·</span><span>约 <%= featured.reading_minutes %> 分钟</span><% } %>
     </p>
     <% if (featured.summary) { %><p class="featured-summary"><%= featured.summary %></p><% } %>
     <p class="featured-more"><a href="<%= featured.href %>">阅读全文 →</a></p>
@@ -27,7 +28,7 @@
 <% } %>
 
 <section class="post-group">
-  <h2 class="group-title"><%= searchQuery ? '检索结果' : '最新文章' %></h2>
+  <h2 class="group-title"><span><%= searchQuery ? '检索结果' : '最新文章' %></span><% if (!searchQuery) { %><a class="group-more" href="/archives/">全部文章 →</a><% } %></h2>
   <% if (!posts.length) { %>
   <p class="empty-state">没有找到匹配的内容。</p>
   <% } else { %>

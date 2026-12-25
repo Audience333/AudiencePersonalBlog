@@ -1,0 +1,12 @@
+- name: GitHub
+  handle: "@Audience333"
+  url: https://github.com/Audience333
+  icon: github
+- name: 哔哩哔哩
+  handle: "@观众"
+  url: https://space.bilibili.com/2058896001
+  icon: bilibili
+- name: Email
+  handle: 1742777946@qq.com
+  url: mailto:1742777946@qq.com
+  icon: mail

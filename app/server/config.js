@@ -6,8 +6,6 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(here, "..");
 export const DATA_DIR = path.join(ROOT, "data");
-export const UPLOAD_DIR = path.join(DATA_DIR, "uploads");
-export const BACKUP_DIR = path.join(DATA_DIR, "backups");
 
 // 极简 .env 加载，不覆盖已存在的环境变量
 const envPath = path.join(ROOT, ".env");
@@ -20,6 +18,9 @@ if (fs.existsSync(envPath)) {
     process.env[m[1]] = v;
   }
 }
+
+export const UPLOAD_DIR = process.env.UPLOAD_DIR ? path.resolve(process.env.UPLOAD_DIR) : path.join(DATA_DIR, "uploads");
+export const BACKUP_DIR = process.env.BACKUP_DIR ? path.resolve(process.env.BACKUP_DIR) : path.join(DATA_DIR, "backups");
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });

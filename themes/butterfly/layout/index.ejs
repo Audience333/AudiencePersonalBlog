@@ -1,0 +1,41 @@
+<%
+  var posts = site.posts.sort('date', -1).toArray();
+  var featured = null;
+  for (var i = 0; i < posts.length; i++) {
+    if (posts[i].top === true || posts[i].top === 'true') { featured = posts[i]; break; }
+  }
+  var isPinned = !!featured;
+  if (!featured && posts.length) featured = posts[0];
+  var featuredCat = featured && featured.categories && featured.categories.length ? featured.categories.first().name : '';
+  var heroText = featured ? strip_html(featured.description || '').replace(/\s+/g, ' ').trim() : '';
+  if (!heroText || /^https?:\/\/\S+$/.test(heroText)) {
+    var firstPara = featured ? String(featured.content || '').match(/<p[^>]*>([\s\S]*?)<\/p>/i) : null;
+    heroText = firstPara ? strip_html(firstPara[1]).replace(/\s+/g, ' ').trim() : '';
+  }
+  if (/^https?:\/\/\S+$/.test(heroText)) heroText = '';
+  heroText = heroText ? truncate(heroText, { length: 180 }) : '';
+  var perPage = page.per_page || config.per_page || 10;
+  var offset = ((page.current || 1) - 1) * perPage;
+%>
+<% if (featured) { %>
+<section class="card hero">
+  <p class="hero-label"><%= isPinned ? 'SELECTED · 置顶' : 'SELECTED · 最新' %></p>
+  <h1 class="hero-title"><a href="<%- url_for(featured.path) %>"><%= featured.title %></a></h1>
+  <p class="hero-meta">
+    <time datetime="<%= date_xml(featured.date) %>"><%= date(featured.date, 'YYYY-MM-DD') %></time>
+    <% if (featuredCat) { %><span class="hero-dot" aria-hidden="true">·</span><span><%= featuredCat %></span><% } %>
+    <span class="hero-dot" aria-hidden="true">·</span><span><%= wordcount(featured.content || '') %> 字</span>
+  </p>
+  <% if (heroText) { %><p class="hero-excerpt"><%= heroText %></p><% } %>
+</section>
+<% } %>
+
+<section class="post-group">
+  <h2 class="group-title">最新文章</h2>
+  <div class="post-cards">
+    <% page.posts.each(function (post, i) { %>
+    <%- partial('_partial/article-card', { post: post, index: offset + i + 1 }) %>
+    <% }) %>
+  </div>
+  <%- partial('_partial/pagination') %>
+</section>

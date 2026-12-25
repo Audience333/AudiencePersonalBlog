@@ -177,6 +177,26 @@ const version = db.prepare("SELECT COALESCE(MAX(version),0) v FROM schema_migrat
 if (version < 1) {
   db.prepare("INSERT INTO schema_migrations (version, applied_at) VALUES (1, ?)").run(new Date().toISOString());
 }
+if (version < 2) {
+  db.prepare("UPDATE settings SET value=? WHERE key='title' AND value=?").run("Au's Blog", "观众 · 作品与博客");
+  db.prepare("INSERT INTO schema_migrations (version, applied_at) VALUES (2, ?)").run(new Date().toISOString());
+}
+if (version < 3) {
+  const rows = db.prepare("SELECT id, archive_id FROM posts ORDER BY id").all();
+  let max = 0;
+  for (const row of rows) {
+    const match = String(row.archive_id || "").match(/^X-(\d+)$/i);
+    if (match) max = Math.max(max, Number(match[1]));
+  }
+  const update = db.prepare("UPDATE posts SET archive_id=? WHERE id=?");
+  for (const row of rows) {
+    if (!String(row.archive_id || "").trim()) {
+      max += 1;
+      update.run(`X-${String(max).padStart(3, "0")}`, row.id);
+    }
+  }
+  db.prepare("INSERT INTO schema_migrations (version, applied_at) VALUES (3, ?)").run(new Date().toISOString());
+}
 
 export function now() {
   return new Date().toISOString();

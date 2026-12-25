@@ -1,0 +1,16 @@
+<%
+  var since = theme.footer && theme.footer.since ? theme.footer.since : '2026';
+  var nowYear = new Date().getFullYear();
+  var yearRange = String(since) === String(nowYear) ? String(since) : since + '–' + nowYear;
+  var icp = theme.footer && theme.footer.icp ? String(theme.footer.icp).trim() : '';
+%>
+<footer class="site-footer">
+  <p class="footer-line">
+    <span>© <%= yearRange %> <%= config.author || '观众' %></span>
+    <% if (icp) { %>
+    <span class="footer-sep" aria-hidden="true">·</span>
+    <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer"><%= icp %></a>
+    <% } %>
+  </p>
+  <p class="footer-sub">audience.ink · MiSans / Hexo</p>
+</footer>

@@ -1,7 +1,23 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { renderMarkdown } from "../server/markdown.js";
-import { parseMarkdownFile, serializePost } from "../server/import-md.js";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "audience-md-test-"));
+process.env.BLOG_DB = path.join(tmp, "test.db");
+process.env.SESSION_SECRET = "x".repeat(48);
+process.env.ADMIN_PASSWORD = "test-password-123";
+process.env.NODE_ENV = "test";
+
+const { renderMarkdown } = await import("../server/markdown.js");
+const { parseMarkdownFile, serializePost } = await import("../server/import-md.js");
+const { default: db } = await import("../server/db.js");
+
+test.after(() => {
+  try { db.close(); } catch { /* ignore */ }
+  fs.rmSync(tmp, { recursive: true, force: true });
+});
 
 test("Markdown 渲染保留标题 id 与目录", () => {
   const out = renderMarkdown("## 第一节\n\n正文\n\n### 小节\n\n正文");
@@ -28,6 +44,25 @@ test("Markdown 外部链接补充 rel", () => {
   const out = renderMarkdown("[外部](https://example.com/a)");
   assert.match(out.html, /target="_blank"/);
   assert.match(out.html, /rel="noopener noreferrer"/);
+});
+
+test("关于页链接支持 rel=me", () => {
+  const out = renderMarkdown("[GitHub](https://github.com/Audience333)", { relMe: true });
+  assert.match(out.html, /rel="noopener noreferrer me"/);
+});
+
+test("代码块带语言标签与复制按钮", () => {
+  const out = renderMarkdown("```cpp\nint main() { return 0; }\n```");
+  assert.match(out.html, /class="code-block"/);
+  assert.match(out.html, /class="code-lang">C\+\+</);
+  assert.match(out.html, /data-copy-code/);
+  assert.match(out.html, /<pre><code class="language-cpp">/);
+});
+
+test("正文图片保留灯箱原图地址", () => {
+  const out = renderMarkdown("![示意图](https://example.com/demo.png)");
+  assert.match(out.html, /data-full="https:\/\/example.com\/demo.png"/);
+  assert.match(out.html, /loading="lazy"/);
 });
 
 test("导入有 Front Matter 的 Markdown", () => {

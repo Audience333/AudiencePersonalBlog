@@ -1,0 +1,27 @@
+<%- include('partials/head') %>
+
+<div class="page-head">
+  <div>
+    <a class="back-link" href="/admin/posts/<%= post.id %>/edit">← 返回编辑</a>
+    <h1>版本 #<%= revision.revision %></h1>
+    <p class="muted"><%= post.title %> · <%= helpers.formatDate(revision.created_at, 'datetime') %></p>
+  </div>
+  <div class="page-actions">
+    <form method="post" action="/admin/posts/<%= post.id %>/revisions/<%= revision.revision %>/restore" data-confirm="恢复后会用这个版本覆盖当前标题、摘要和正文；如果文章已发布，会立即更新线上。确认继续？">
+      <input type="hidden" name="_csrf" value="<%= csrf %>" />
+      <button type="submit" class="button-primary">恢复此版本</button>
+    </form>
+  </div>
+</div>
+
+<section class="panel">
+  <h2 class="panel-title"><%= revision.title %></h2>
+  <% if (revision.summary) { %><p class="muted"><%= revision.summary %></p><% } %>
+</section>
+
+<section class="panel">
+  <h2 class="panel-title">正文内容</h2>
+  <div class="preview-pane revision-preview"><%- rendered.html %></div>
+</section>
+
+<%- include('partials/foot') %>

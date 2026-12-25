@@ -43,7 +43,7 @@
       <input type="hidden" name="group_id" value="<%= group.id %>" />
       <div class="field"><label for="l-<%= group.id %>-name">名称</label><input id="l-<%= group.id %>-name" type="text" name="name" required maxlength="100" /></div>
       <div class="field"><label for="l-<%= group.id %>-url">链接</label><input id="l-<%= group.id %>-url" type="url" name="url" required placeholder="https://" /></div>
-      <div class="field"><label for="l-<%= group.id %>-avatar">头像</label><input id="l-<%= group.id %>-avatar" type="text" name="avatar" placeholder="https://… 或 /img/…" /></div>
+      <div class="field"><label for="l-<%= group.id %>-avatar">头像</label><input id="l-<%= group.id %>-avatar" type="text" name="avatar" maxlength="1000" placeholder="https://… 或 /img/…" /><p class="field-help">支持 http(s) 头像地址或站内 /img/ 路径；留空显示首字母头像。</p></div>
       <div class="field"><label for="l-<%= group.id %>-descr">描述</label><input id="l-<%= group.id %>-descr" type="text" name="description" maxlength="200" /></div>
       <button class="button-primary button-small" type="submit">添加</button>
     </form>
@@ -54,10 +54,12 @@
   <% } else { %>
   <div class="table-wrap">
     <table class="table">
-      <thead><tr><th>名称</th><th>链接</th><th>描述</th><th>操作</th></tr></thead>
+      <thead><tr><th>头像</th><th>名称</th><th>链接</th><th>描述</th><th>操作</th></tr></thead>
       <tbody>
         <% group.links.forEach(function (l) { %>
+        <% var avatarSrc = helpers.linkAvatar(l); %>
         <tr>
+          <td><% if (avatarSrc) { %><img class="admin-link-avatar" src="<%= avatarSrc %>" alt="" loading="lazy" /><% } else { %><span class="muted">首字母</span><% } %></td>
           <td><b><%= l.name %></b></td>
           <td class="truncate"><a href="<%= l.url %>" target="_blank" rel="noopener noreferrer"><%= l.url %></a></td>
           <td><%= l.description %></td>
@@ -68,7 +70,7 @@
                 <input type="hidden" name="_csrf" value="<%= csrf %>" />
                 <div class="field"><label for="l-<%= l.id %>-name">名称</label><input id="l-<%= l.id %>-name" type="text" name="name" value="<%= l.name %>" required /></div>
                 <div class="field"><label for="l-<%= l.id %>-url">链接</label><input id="l-<%= l.id %>-url" type="url" name="url" value="<%= l.url %>" required /></div>
-                <div class="field"><label for="l-<%= l.id %>-avatar">头像</label><input id="l-<%= l.id %>-avatar" type="text" name="avatar" value="<%= l.avatar %>" /></div>
+                <div class="field"><label for="l-<%= l.id %>-avatar">头像</label><input id="l-<%= l.id %>-avatar" type="text" name="avatar" maxlength="1000" value="<%= l.avatar %>" placeholder="https://… 或 /img/…" /></div>
                 <div class="field"><label for="l-<%= l.id %>-descr">描述</label><input id="l-<%= l.id %>-descr" type="text" name="description" value="<%= l.description %>" /></div>
                 <button class="button-primary button-small" type="submit">保存</button>
               </form>

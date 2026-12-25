@@ -18,6 +18,18 @@ export function slugifyTitle(title) {
   return slugify(title, "post");
 }
 
+export function autoPostSlug(title, date = new Date()) {
+  const ascii = String(title || "")
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80);
+  if (ascii) return ascii;
+  const { year, month, day } = dateParts(date.toISOString());
+  return `post-${year}${month}${day}-${crypto.randomBytes(2).toString("hex")}`;
+}
+
 // 将 Hexo 常见日期（无时区）按北京时间解释
 export function parseDate(value, fallback = new Date()) {
   if (!value) return fallback;
@@ -70,6 +82,24 @@ export function datetimeLocalValue(iso) {
 export function postPath(post) {
   const { year, month, day } = dateParts(post.published_at || post.created_at);
   return `/${year}/${month}/${day}/${post.slug}/`;
+}
+
+export function formatArchiveId(post) {
+  const value = String((post && (post.archive_id || post.archiveId)) || "").trim();
+  if (value) return value;
+  const id = post && post.id != null ? post.id : post;
+  return `A-${String(id || 0).padStart(3, "0")}`;
+}
+
+export function maskEmail(mail) {
+  const value = String(mail || "").trim();
+  if (!value) return "未提供";
+  const at = value.lastIndexOf("@");
+  if (at <= 0) return `${value.slice(0, 1)}***`;
+  const local = value.slice(0, at);
+  const domain = value.slice(at + 1);
+  const keep = local.length <= 2 ? 1 : Math.min(3, Math.max(1, local.length - 2));
+  return `${local.slice(0, keep)}****@${domain}`;
 }
 
 export function categoryPath(slug) {

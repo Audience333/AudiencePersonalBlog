@@ -3,16 +3,18 @@ import multer from "multer";
 import db, { audit, now } from "../db.js";
 import { changePassword, listSessions, login, logout, requireAuth, revokeOtherSessions, seedAdmin } from "../auth.js";
 import {
-  allContacts, autosavePost, categoriesWithCounts, dashboardStats, deleteCommentSubtree, deletePostHard,
-  getComment, getPage, getPostById, groupedLinks, listAdminPosts, listCommentsAdmin, listPages, neighbors,
-  PAGES, POST_STATUS, revisionsFor, savePage, savePost, setCommentStatus, setPostStatus, tagsWithCounts,
+  allContacts, autosavePost, categoriesWithCounts, countNewComments, dashboardStats, deleteCommentSubtree,
+  deletePostHard, getComment, getPage, getPostById, groupedLinks,
+  listAdminPosts, listCommentsAdmin, listPages, neighbors, PAGES, POST_STATUS, resolveStatus, restoreRevision,
+  revisionsFor, savePage, savePost, setCommentStatus, setPostStatus, tagsWithCounts,
 } from "../content.js";
-import { allSettings, invalidateSettings, navItems, setSetting } from "../settings.js";
+import { allSettings, getSetting, invalidateSettings, navItems, setSetting } from "../settings.js";
 import { renderMarkdown } from "../markdown.js";
 import { parseMarkdownFile, serializePost } from "../import-md.js";
 import { ipHash, isHttpUrl, splitList } from "../util.js";
-import { deleteMedia, listMedia, registerMedia, updateMedia, upload } from "../media.js";
-import { auditTrail, backupPath, createBackup, deleteBackup, listBackups, systemStatus } from "../backup.js";
+import { deleteMedia, groupMediaByArticle, listMedia, registerMedia, updateMedia, upload } from "../media.js";
+import { normalizeAvatarUrl } from "../avatar.js";
+import { auditTrail, backupPath, createBackup, createFullBackup, deleteBackup, listBackups, systemStatus } from "../backup.js";
 
 const router = express.Router();
 const memoryUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 2 * 1024 * 1024, files: 1 } });
@@ -25,20 +27,6 @@ function flash(req) {
 
 function view(res, name, data = {}) {
   return res.render(`admin/${name}`, { csrf: res.locals.csrf, ...data });
-}
-
-function pickValue(value) {
-  return Array.isArray(value) ? value.filter((v) => v !== undefined && v !== "").pop() : value;
-}
-
-// 表单同时存在状态下拉与提交按钮时，明确区分“保存草稿”和“发布”
-function resolveStatus(body = {}, current = "draft") {
-  const raw = pickValue(body.status);
-  const intent = pickValue(body.intent);
-  let status = POST_STATUS.includes(raw) ? raw : current;
-  if (intent === "draft") status = "draft";
-  else if (intent === "publish") status = raw === "scheduled" ? "scheduled" : "published";
-  return POST_STATUS.includes(status) ? status : current;
 }
 
 function editorView(res, { post = null, err = "", ok = "", importOpen = false, title = "编辑文章" }) {
@@ -61,6 +49,10 @@ router.get("/login", (req, res) => {
 router.post("/login", login);
 router.post("/logout", requireAuth, logout);
 router.use(requireAuth);
+router.use((req, res, next) => {
+  res.locals.newComments = countNewComments(getSetting("comments_seen_at"));
+  next();
+});
 
 /* ---------- 概览 ---------- */
 router.get("/", (req, res) => {
@@ -93,8 +85,8 @@ router.get("/posts/import", (_req, res) => res.redirect("/admin/posts/new?import
 
 router.post("/posts", (req, res, next) => {
   try {
-    const slug = String(req.body.slug || "").trim().toLowerCase();
-    if (!/^[a-z0-9][a-z0-9-]*$/.test(slug)) {
+    const rawSlug = String(req.body.slug || "").trim().toLowerCase();
+    if (rawSlug && !/^[a-z0-9][a-z0-9-]*$/.test(rawSlug)) {
       return editorView(res, {
         title: "新建文章",
         err: "slug 只能包含小写字母、数字和连字符。",
@@ -103,13 +95,13 @@ router.post("/posts", (req, res, next) => {
     }
     const post = savePost({
       ...req.body,
-      slug,
+      slug: rawSlug,
       category: req.body.category,
       tags: splitList(req.body.tags),
       featured: req.body.featured === "1",
       allow_comments: req.body.allow_comments === "1",
       status: resolveStatus(req.body, "draft"),
-      extra: parseExtra(req.body.extra),
+      extra: readExtra(req.body),
     });
     audit("post_created", { userId: req.user.id, targetType: "post", targetId: post.id, ipHash: ipHash(req) });
     res.redirect(`/admin/posts/${post.id}/edit?ok=${encodeURIComponent(post.status === "published" ? "已发布，前台已生效" : "草稿已保存")}`);
@@ -145,7 +137,7 @@ router.post("/posts/:id(\\d+)", (req, res, next) => {
       featured: req.body.featured === "1",
       allow_comments: req.body.allow_comments === "1",
       status: resolveStatus(req.body, existing.status),
-      extra: parseExtra(req.body.extra),
+      extra: readExtra(req.body),
     });
     audit("post_updated", { userId: req.user.id, targetType: "post", targetId: id, ipHash: ipHash(req) });
     res.redirect(`/admin/posts/${post.id}/edit?ok=${encodeURIComponent(post.status === "published" ? "已更新，前台已生效" : "草稿已保存")}`);
@@ -199,6 +191,31 @@ router.post("/posts/:id(\\d+)/autosave", (req, res) => {
   res.json({ ok: true, savedAt: post.updated_at });
 });
 
+router.get("/posts/:id(\\d+)/revisions/:rev(\\d+)", (req, res) => {
+  const post = getPostById(Number(req.params.id));
+  if (!post) return res.status(404).render("admin/notfound", { title: "文章不存在", section: "posts" });
+  const revision = revisionsFor(post.id).find((item) => Number(item.revision) === Number(req.params.rev));
+  if (!revision) return res.status(404).render("admin/notfound", { title: "版本不存在", section: "posts" });
+  view(res, "revision", {
+    title: `版本 #${revision.revision} · ${post.title}`,
+    post, revision, rendered: renderMarkdown(revision.body), section: "posts",
+  });
+});
+
+router.post("/posts/:id(\\d+)/revisions/:rev(\\d+)/restore", (req, res) => {
+  const id = Number(req.params.id);
+  const rev = Number(req.params.rev);
+  try {
+    const post = restoreRevision(id, rev);
+    if (!post) return res.redirect(`/admin/posts/${id}/edit?err=${encodeURIComponent("版本不存在")}`);
+    audit("post_revision_restored", { userId: req.user.id, targetType: "post", targetId: id, detail: `revision:${rev}`, ipHash: ipHash(req) });
+    const message = post.status === "published" ? `已恢复到版本 #${rev}，已更新线上` : `已恢复到版本 #${rev}`;
+    res.redirect(`/admin/posts/${id}/edit?ok=${encodeURIComponent(message)}`);
+  } catch (err) {
+    res.redirect(`/admin/posts/${id}/edit?err=${encodeURIComponent(`恢复失败：${err.message}`)}`);
+  }
+});
+
 router.get("/posts/:id(\\d+)/export", (req, res) => {
   const post = getPostById(Number(req.params.id));
   if (!post) return res.status(404).end();
@@ -213,7 +230,7 @@ router.get("/posts/:id(\\d+)/preview", (req, res) => {
   const { prev, next: nextPost } = post.status === "published" ? neighbors(post) : { prev: null, next: null };
   res.render("post", {
     title: `${post.title}（预览）`, description: post.summary, post, rendered,
-    showToc: rendered.toc.length >= 3, prev, nextPost,
+    showToc: rendered.toc.length >= 3, prev, nextPost, related: [],
     comments: [], commentCount: 0, commentError: "", commentValues: {}, preview: true,
   });
 });
@@ -268,6 +285,10 @@ router.get("/comments", (req, res) => {
     title: "评论", comments: listCommentsAdmin({ status, q, postId }), status, q, postId, err, ok,
     section: "comments", posts: listAdminPosts({ status: "published" }),
   });
+  if (Number(res.locals.newComments) > 0) {
+    setSetting("comments_seen_at", now());
+    res.locals.newComments = 0;
+  }
 });
 
 router.post("/comments/:id(\\d+)/status", (req, res) => {
@@ -315,7 +336,10 @@ router.post("/comments/:id(\\d+)/reply", (req, res) => {
 /* ---------- 媒体 ---------- */
 router.get("/media", (req, res) => {
   const { err, ok } = flash(req);
-  view(res, "media", { title: "媒体库", media: listMedia(), err, ok, section: "media" });
+  const media = listMedia();
+  view(res, "media", {
+    title: "媒体库", media, mediaGroups: groupMediaByArticle(media), err, ok, section: "media",
+  });
 });
 
 // 编辑器图片选择器
@@ -324,11 +348,11 @@ router.get("/api/media", (_req, res) => {
 });
 
 router.post("/api/media", (req, res) => {
-  upload.single("file")(req, res, (err) => {
+  upload.single("file")(req, res, async (err) => {
     if (err) return res.status(400).json({ error: err.message });
     if (!req.file) return res.status(400).json({ error: "未收到文件" });
     try {
-      const media = registerMedia(req.file, req.body.alt || "");
+      const media = await registerMedia(req.file, req.body.alt || "");
       audit("media_uploaded", {
         userId: req.user.id, targetType: "media", targetId: media.id, detail: media.filename, ipHash: ipHash(req),
       });
@@ -340,13 +364,13 @@ router.post("/api/media", (req, res) => {
 });
 
 router.post("/media", (req, res) => {
-  upload.single("file")(req, res, (err) => {
+  upload.single("file")(req, res, async (err) => {
     if (err) return res.redirect(`/admin/media?err=${encodeURIComponent(err.message)}`);
     if (!req.file) return res.redirect(`/admin/media?err=${encodeURIComponent("未收到文件")}`);
     try {
-      const media = registerMedia(req.file, req.body.alt || "");
+      const media = await registerMedia(req.file, req.body.alt || "");
       audit("media_uploaded", { userId: req.user.id, targetType: "media", targetId: media.id, detail: media.filename, ipHash: ipHash(req) });
-      res.redirect(`/admin/media?ok=${encodeURIComponent("上传成功")}`);
+      res.redirect(`/admin/media?ok=${encodeURIComponent("上传成功，已生成 WebP 缩略图")}`);
     } catch (e) {
       res.redirect(`/admin/media?err=${encodeURIComponent(e.message)}`);
     }
@@ -392,17 +416,26 @@ router.post("/links", (req, res) => {
   const group = db.prepare("SELECT id FROM link_groups WHERE id=?").get(groupId);
   const name = String(req.body.name || "").trim();
   const url = String(req.body.url || "").trim();
-  if (!group || !name || !isHttpUrl(url)) {
-    return res.redirect(`/admin/links?err=${encodeURIComponent("请填写分组、名称和有效链接")}`);
+  const rawAvatar = String(req.body.avatar || "").trim();
+  const avatar = normalizeAvatarUrl(rawAvatar);
+  if (!group || !name || !isHttpUrl(url) || (rawAvatar && !avatar)) {
+    return res.redirect(`/admin/links?err=${encodeURIComponent("请填写分组、名称和有效链接（头像需为 http(s):// 或 / 开头的地址）")}`);
   }
   db.prepare("INSERT INTO links (group_id,name,url,avatar,description,sort) VALUES (?,?,?,?,?,?)")
-    .run(groupId, name, url, String(req.body.avatar || ""), String(req.body.description || ""), Date.now());
+    .run(groupId, name, url, avatar, String(req.body.description || ""), Date.now());
   res.redirect(`/admin/links?ok=${encodeURIComponent("友链已添加")}`);
 });
 
 router.post("/links/:id(\\d+)", (req, res) => {
+  const name = String(req.body.name || "").trim();
+  const url = String(req.body.url || "").trim();
+  const rawAvatar = String(req.body.avatar || "").trim();
+  const avatar = normalizeAvatarUrl(rawAvatar);
+  if (!name || !isHttpUrl(url) || (rawAvatar && !avatar)) {
+    return res.redirect(`/admin/links?err=${encodeURIComponent("请填写名称和有效链接（头像需为 http(s):// 或 / 开头的地址）")}`);
+  }
   db.prepare("UPDATE links SET name=?, url=?, avatar=?, description=? WHERE id=?")
-    .run(String(req.body.name || ""), String(req.body.url || ""), String(req.body.avatar || ""), String(req.body.description || ""), Number(req.params.id));
+    .run(name, url, avatar, String(req.body.description || ""), Number(req.params.id));
   res.redirect(`/admin/links?ok=${encodeURIComponent("友链已保存")}`);
 });
 
@@ -440,23 +473,36 @@ router.post("/contacts/:id(\\d+)/delete", (req, res) => {
 router.get("/settings", (req, res) => {
   const { err, ok } = flash(req);
   view(res, "settings", {
-    title: "站点设置", settings: allSettings(), navJson: JSON.stringify(navItems(), null, 2), err, ok, section: "settings",
+    title: "站点设置", settings: allSettings(), navItems: navItems(), navJson: JSON.stringify(navItems(), null, 2), err, ok, section: "settings",
   });
 });
 
 router.post("/settings", (req, res) => {
-  const keys = ["title", "subtitle", "description", "author", "avatar", "icp", "police_icp", "police_icp_url", "footer_note", "comment_intro", "hero_label", "hero_title", "hero_text"];
+  const keys = ["title", "subtitle", "description", "author", "avatar", "share_image", "favicon", "icp", "police_icp", "police_icp_url", "footer_note", "comment_intro", "hero_label", "hero_title", "hero_text"];
   for (const key of keys) {
-    if (req.body[key] !== undefined) setSetting(key, String(req.body[key]).slice(0, 500));
+    if (req.body[key] !== undefined) setSetting(key, String(req.body[key]).trim().slice(0, 500));
   }
-  if (req.body.nav !== undefined) {
+  let navRaw = req.body.nav;
+  if (navRaw === undefined && req.body.nav_label !== undefined) {
+    const labels = [].concat(req.body.nav_label || []);
+    const urls = [].concat(req.body.nav_url || []);
+    const nav = labels.map((label, index) => ({
+      label: String(label || "").trim().slice(0, 40),
+      url: String(urls[index] || "").trim().slice(0, 300),
+    })).filter((item) => item.label || item.url);
+    if (nav.some((item) => !item.label || !item.url || !/^(\/|https?:\/\/)/.test(item.url))) {
+      return res.redirect(`/admin/settings?err=${encodeURIComponent("导航项需要填写标签和以 / 或 http(s):// 开头的地址")}`);
+    }
+    navRaw = JSON.stringify(nav);
+  }
+  if (navRaw !== undefined) {
     try {
-      const nav = JSON.parse(req.body.nav);
+      const nav = JSON.parse(navRaw);
       if (!Array.isArray(nav) || nav.some((n) => !n || !n.label || !n.url)) throw new Error("导航格式不正确");
       setSetting("nav", JSON.stringify(nav));
     } catch (err) {
       invalidateSettings();
-      return res.redirect(`/admin/settings?err=${encodeURIComponent(`导航 JSON 错误：${err.message}`)}`);
+      return res.redirect(`/admin/settings?err=${encodeURIComponent(`导航错误：${err.message}`)}`);
     }
   }
   setSetting("comments_enabled", req.body.comments_enabled === "1" ? "1" : "0");
@@ -479,6 +525,15 @@ router.post("/system/backup", (req, res) => {
     res.redirect(`/admin/system?ok=${encodeURIComponent(`备份完成：${backup.name}`)}`);
   } catch (err) {
     res.redirect(`/admin/system?err=${encodeURIComponent(`备份失败：${err.message}`)}`);
+  }
+});
+
+router.post("/system/backup-full", async (req, res) => {
+  try {
+    const backup = await createFullBackup(req);
+    res.redirect(`/admin/system?ok=${encodeURIComponent(`完整备份完成：${backup.name}`)}`);
+  } catch (err) {
+    res.redirect(`/admin/system?err=${encodeURIComponent(`完整备份失败：${err.message}`)}`);
   }
 });
 
@@ -517,11 +572,30 @@ function normalizeContact(body = {}) {
 
 function parseExtra(value) {
   if (!value) return {};
+  if (typeof value === "object" && !Array.isArray(value)) return value;
   try {
     const parsed = JSON.parse(String(value));
     if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed;
   } catch { /* ignore */ }
   return {};
+}
+
+function readExtra(body = {}) {
+  const base = parseExtra(body.extra_raw !== undefined ? body.extra_raw : body.extra);
+  const extra = { ...base };
+  if (body.extra_stack !== undefined) {
+    const stack = splitList(String(body.extra_stack || "").replace(/[、;；\n]/g, ","));
+    if (stack.length) extra.stack = stack; else delete extra.stack;
+  }
+  const fields = [["extra_demo", "demo"], ["extra_repo", "repo"], ["extra_status", "status"], ["extra_cover_alt", "cover_alt"]];
+  for (const [field, key] of fields) {
+    if (body[field] === undefined) continue;
+    const value = String(body[field] || "").trim();
+    if (!value) { delete extra[key]; continue; }
+    if ((key === "demo" || key === "repo") && !isHttpUrl(value)) continue;
+    extra[key] = value.slice(0, 500);
+  }
+  return extra;
 }
 
 export default router;

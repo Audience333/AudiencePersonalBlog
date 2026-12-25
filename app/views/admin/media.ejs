@@ -1,7 +1,7 @@
 <%- include('partials/head') %>
 
 <div class="page-head">
-  <div><h1>媒体库</h1><p class="muted">上传后立即可用；已被文章引用的图片不能直接删除。</p></div>
+  <div><h1>媒体库</h1><p class="muted">按图片出现的文章编号 / 标题分类；同一张图片出现在多篇文章时，会在每篇文章下分别显示。已被文章引用的图片不能直接删除。</p></div>
 </div>
 
 <form class="panel upload-form" method="post" action="/admin/media" enctype="multipart/form-data">
@@ -9,7 +9,7 @@
   <div class="field">
     <label for="media-file">选择图片</label>
     <input id="media-file" type="file" name="file" accept="image/jpeg,image/png,image/gif,image/webp,image/avif" required />
-    <p class="field-help">JPG / PNG / GIF / WebP / AVIF，最大 10 MiB。SVG 默认不接受。</p>
+    <p class="field-help">JPG / PNG / GIF / WebP / AVIF，最大 10 MiB。上传时自动校验并按 320 / 640 / 960 / 1280 / 1600 宽度生成 WebP 缩略图；GIF 保留原图。SVG 默认不接受。</p>
   </div>
   <div class="field">
     <label for="media-alt">替代文本（alt）</label>
@@ -21,32 +21,26 @@
 <% if (!media.length) { %>
 <div class="panel empty-state"><p>媒体库还是空的。</p></div>
 <% } else { %>
-<div class="media-grid">
-  <% media.forEach(function (m) { %>
-  <article class="media-card">
-    <div class="media-thumb"><img src="<%= m.url %>" alt="<%= m.alt || m.original_name %>" width="<%= m.width || '' %>" height="<%= m.height || '' %>" loading="lazy" /></div>
-    <div class="media-info">
-      <b title="<%= m.filename %>"><%= m.original_name %></b>
-      <span><%= m.width || '?' %>×<%= m.height || '?' %> · <%= (m.size / 1024).toFixed(0) %> KB</span>
-      <span class="muted"><%= helpers.formatDate(m.created_at, 'datetime') %></span>
-    </div>
-    <div class="media-actions">
-      <button type="button" class="button button-small" data-copy-markdown="<%= m.url %>" data-copy-alt="<%= m.alt || m.original_name %>">插入 Markdown</button>
-      <button type="button" class="button button-small" data-copy-text="<%= m.url %>">复制 URL</button>
-    </div>
-    <form class="media-alt" method="post" action="/admin/media/<%= m.id %>/alt">
-      <input type="hidden" name="_csrf" value="<%= csrf %>" />
-      <label class="sr-only" for="alt-<%= m.id %>">替代文本</label>
-      <input id="alt-<%= m.id %>" type="text" name="alt" value="<%= m.alt %>" placeholder="alt 文本" />
-      <button class="button button-small" type="submit">保存 alt</button>
-    </form>
-    <form method="post" action="/admin/media/<%= m.id %>/delete" class="danger-form" data-confirm="确认删除这张图片？被文章引用的图片会被拒绝。">
-      <input type="hidden" name="_csrf" value="<%= csrf %>" />
-      <button type="submit" class="link-button danger">删除</button>
-    </form>
-  </article>
-  <% }) %>
-</div>
+<% mediaGroups.forEach(function (group) { %>
+<section class="media-group">
+  <div class="media-group-head">
+    <h2><%= group.name %></h2>
+    <span class="muted"><%= group.media.length %> 张</span>
+  </div>
+  <% if (group.kind === 'post') { %>
+  <p class="field-help">出现在文章「<%= group.post.archive_id ? group.post.archive_id + ' · ' : '' %><%= group.post.title %>」中的图片；同一张图片可能同时出现在其他文章下。</p>
+  <% } else if (group.kind === 'page') { %>
+  <p class="field-help">出现在独立页面中的图片。</p>
+  <% } else { %>
+  <p class="field-help">已上传但还没有被任何文章或页面引用。</p>
+  <% } %>
+  <div class="media-grid">
+    <% group.media.forEach(function (m) { %>
+    <%- include('partials/media-card', { m: m, csrf: csrf }) %>
+    <% }) %>
+  </div>
+</section>
+<% }) %>
 <% } %>
 
 <%- include('partials/foot') %>
