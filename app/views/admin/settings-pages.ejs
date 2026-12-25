@@ -1,0 +1,109 @@
+<%- include('partials/head') %>
+
+<div class="page-head">
+  <div><h1>页面与页脚</h1><p class="muted">导航、非文章页页头文案、归档 / 友链 / 资源库展示方式与页脚链接。</p></div>
+</div>
+
+<%- include('partials/settings-tabs', { active: 'pages' }) %>
+
+<form method="post" action="/admin/settings/pages" class="settings-form">
+  <input type="hidden" name="_csrf" value="<%= csrf %>" />
+
+  <section class="panel">
+    <h2 class="panel-title">非文章页页头标签</h2>
+    <div class="form-grid three">
+      <div class="field"><label for="pl-about">关于页标签</label><input id="pl-about" type="text" name="page_label_about" value="<%= theme.pages.page_labels.about %>" maxlength="40" /></div>
+      <div class="field"><label for="pl-resource">资源库页标签</label><input id="pl-resource" type="text" name="page_label_resource" value="<%= theme.pages.page_labels.resource %>" maxlength="40" /></div>
+      <div class="field"><label for="pl-link">友链页标签</label><input id="pl-link" type="text" name="page_label_link" value="<%= theme.pages.page_labels.link %>" maxlength="40" /></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">归档页</h2>
+    <div class="form-grid three">
+      <div class="field"><label for="ar-eyebrow">页头标签</label><input id="ar-eyebrow" type="text" name="archive_eyebrow" value="<%= theme.pages.archive.eyebrow %>" maxlength="40" /></div>
+      <div class="field"><label for="ar-title">页面标题</label><input id="ar-title" type="text" name="archive_title" value="<%= theme.pages.archive.title %>" maxlength="30" required /></div>
+      <div class="field"><label for="ar-meta">列表说明</label><input id="ar-meta" type="text" name="archive_meta" value="<%= theme.pages.archive.meta %>" maxlength="40" /></div>
+    </div>
+    <div class="check-row"><label><input type="checkbox" name="archive_months" value="1" <%= theme.pages.archive.months ? 'checked' : '' %> /> 显示月份筛选胶囊</label></div>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">友链页与资源库</h2>
+    <div class="checkbox-grid">
+      <label><input type="checkbox" name="link_info_card" value="1" <%= theme.pages.link.info_card ? 'checked' : '' %> /> 友链页显示「本站信息」卡片</label>
+      <label><input type="checkbox" name="link_grid" value="1" <%= theme.pages.link.grid ? 'checked' : '' %> /> 友链使用卡片网格（关闭为紧凑列表）</label>
+      <label><input type="checkbox" name="resource_cards" value="1" <%= theme.pages.resource.cards ? 'checked' : '' %> /> 资源库使用资源卡片（关闭为普通列表）</label>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">导航</h2>
+    <div class="repeater-rows" data-repeater="nav-rows" id="nav-rows">
+      <% navItems.forEach(function (item) { %>
+      <div class="repeater-row nav-row">
+        <div class="field"><label>标签<input type="text" name="nav_label" value="<%= item.label %>" maxlength="40" placeholder="文章" /></label></div>
+        <div class="field"><label>链接<input type="text" name="nav_url" value="<%= item.url %>" maxlength="300" placeholder="/categories/文章/ 或 https://" /></label></div>
+        <div class="row-buttons">
+          <button type="button" class="icon-btn" data-move-up aria-label="上移" title="上移">↑</button>
+          <button type="button" class="icon-btn" data-move-down aria-label="下移" title="下移">↓</button>
+          <button type="button" class="icon-btn danger" data-remove-row aria-label="删除" title="删除">×</button>
+        </div>
+      </div>
+      <% }) %>
+    </div>
+    <button type="button" class="button button-small" data-add-row="#nav-rows" data-template="#nav-row-template">+ 添加导航项</button>
+    <p class="field-help">标签和链接需要同时填写；链接以 / 或 http(s):// 开头，留空的行会被忽略。</p>
+    <template id="nav-row-template">
+      <div class="repeater-row nav-row">
+        <div class="field"><label>标签<input type="text" name="nav_label" value="" maxlength="40" placeholder="文章" /></label></div>
+        <div class="field"><label>链接<input type="text" name="nav_url" value="" maxlength="300" placeholder="/archives/" /></label></div>
+        <div class="row-buttons">
+          <button type="button" class="icon-btn" data-move-up aria-label="上移" title="上移">↑</button>
+          <button type="button" class="icon-btn" data-move-down aria-label="下移" title="下移">↓</button>
+          <button type="button" class="icon-btn danger" data-remove-row aria-label="删除" title="删除">×</button>
+        </div>
+      </div>
+    </template>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">页脚</h2>
+    <div class="check-row"><label><input type="checkbox" name="footer_show_stats" value="1" <%= theme.footer.show_stats ? 'checked' : '' %> /> 显示累计浏览量</label></div>
+    <div class="repeater-rows" data-repeater="footer-rows" id="footer-rows">
+      <% (theme.footer.links || []).forEach(function (link) { %>
+      <div class="repeater-row footer-row">
+        <div class="field"><label>名称<input type="text" name="footer_label" value="<%= link.label %>" maxlength="30" placeholder="归档" /></label></div>
+        <div class="field"><label>链接<input type="text" name="footer_url" value="<%= link.url %>" maxlength="300" placeholder="/archives/" /></label></div>
+        <div class="field"><label>显示<select name="footer_visible"><option value="1" <%= link.visible ? 'selected' : '' %>>显示</option><option value="0" <%= !link.visible ? 'selected' : '' %>>隐藏</option></select></label></div>
+        <div class="row-buttons">
+          <button type="button" class="icon-btn" data-move-up aria-label="上移" title="上移">↑</button>
+          <button type="button" class="icon-btn" data-move-down aria-label="下移" title="下移">↓</button>
+          <button type="button" class="icon-btn danger" data-remove-row aria-label="删除" title="删除">×</button>
+        </div>
+      </div>
+      <% }) %>
+    </div>
+    <button type="button" class="button button-small" data-add-row="#footer-rows" data-template="#footer-row-template">+ 添加页脚链接</button>
+    <p class="field-help">名称与链接需同时填写；地址以 /、http(s):// 或 mailto: 开头。</p>
+    <template id="footer-row-template">
+      <div class="repeater-row footer-row">
+        <div class="field"><label>名称<input type="text" name="footer_label" value="" maxlength="30" placeholder="归档" /></label></div>
+        <div class="field"><label>链接<input type="text" name="footer_url" value="" maxlength="300" placeholder="/archives/" /></label></div>
+        <div class="field"><label>显示<select name="footer_visible"><option value="1" selected>显示</option><option value="0">隐藏</option></select></label></div>
+        <div class="row-buttons">
+          <button type="button" class="icon-btn" data-move-up aria-label="上移" title="上移">↑</button>
+          <button type="button" class="icon-btn" data-move-down aria-label="下移" title="下移">↓</button>
+          <button type="button" class="icon-btn danger" data-remove-row aria-label="删除" title="删除">×</button>
+        </div>
+      </div>
+    </template>
+  </section>
+
+  <div class="sticky-actions">
+    <button type="submit" class="button-primary">保存页面与页脚</button>
+    <span class="muted">修改保存后立即生效。</span>
+  </div>
+</form>
+
+<%- include('partials/foot') %>

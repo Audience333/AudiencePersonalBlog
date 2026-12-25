@@ -1,0 +1,33 @@
+<%- include('partials/head') %>
+
+<div class="page-head">
+  <div><h1>统计设置</h1><p class="muted">文章阅读量与站点浏览/访客统计的采集开关、页脚今日数据提示与访客去重记录保留天数。</p></div>
+</div>
+
+<%- include('partials/settings-tabs', { active: 'stats' }) %>
+
+<form method="post" action="/admin/settings/stats" class="settings-form">
+  <input type="hidden" name="_csrf" value="<%= csrf %>" />
+
+  <section class="panel">
+    <h2 class="panel-title">统计采集</h2>
+    <div class="check-row">
+      <label><input type="checkbox" name="stats_enabled" value="1" <%= theme.stats.enabled ? 'checked' : '' %> /> 启用阅读量与浏览量统计</label>
+    </div>
+    <div class="check-row">
+      <label><input type="checkbox" name="stats_show_today" value="1" <%= theme.stats.show_today ? 'checked' : '' %> /> 页脚浏览量悬停时显示今日浏览 / 今日访客</label>
+    </div>
+    <div class="field narrow-field">
+      <label for="st-retention">访客匿名字段保留天数（7–3650）</label>
+      <input id="st-retention" type="number" name="stats_retention_days" min="7" max="3650" value="<%= theme.stats.retention_days %>" />
+      <p class="field-help">仅保存按日汇总的浏览量/访客数与匿名 HMAC 标识，不保存原始 IP；超过保留天数的匿名访客标识会定期清理。关闭统计后不再写入新数据，历史数据保留。</p>
+    </div>
+  </section>
+
+  <div class="sticky-actions">
+    <button type="submit" class="button-primary">保存统计设置</button>
+    <span class="muted">保存后立即生效。</span>
+  </div>
+</form>
+
+<%- include('partials/foot') %>

@@ -1,0 +1,80 @@
+<%- include('partials/head') %>
+
+<div class="page-head">
+  <div><h1>首页设置</h1><p class="muted">首页 Hero、头条模式和卡片显示项；保存后立即生效。</p></div>
+</div>
+
+<%- include('partials/settings-tabs', { active: 'home' }) %>
+
+<form method="post" action="/admin/settings/home" class="settings-form">
+  <input type="hidden" name="_csrf" value="<%= csrf %>" />
+
+  <section class="panel">
+    <h2 class="panel-title">Hero 区域</h2>
+    <div class="check-row">
+      <label><input type="checkbox" name="home_hero_visible" value="1" <%= theme.home.hero_visible ? 'checked' : '' %> /> 显示首页 Hero 卡片</label>
+    </div>
+    <div class="form-grid">
+      <div class="field"><label for="s-hero-label">精选标签文案</label><input id="s-hero-label" type="text" name="hero_label" value="<%= settings.hero_label %>" maxlength="80" /></div>
+      <div class="field"><label for="s-hero-title">首页大标题</label><input id="s-hero-title" type="text" name="hero_title" value="<%= settings.hero_title %>" placeholder="留空使用站名" maxlength="120" /></div>
+    </div>
+    <div class="field"><label for="s-hero-text">首页说明</label><textarea id="s-hero-text" name="hero_text" rows="2" maxlength="500" placeholder="留空使用简介"><%= settings.hero_text %></textarea></div>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">头条与列表</h2>
+    <div class="form-grid three">
+      <div class="field">
+        <label for="s-lead-mode">头条模式</label>
+        <select id="s-lead-mode" name="home_lead_mode">
+          <option value="auto" <%= theme.home.lead_mode === 'auto' ? 'selected' : '' %>>自动（精选优先，无精选用最新一篇）</option>
+          <option value="featured" <%= theme.home.lead_mode === 'featured' ? 'selected' : '' %>>仅手动精选</option>
+          <option value="off" <%= theme.home.lead_mode === 'off' ? 'selected' : '' %>>关闭头条卡片</option>
+        </select>
+      </div>
+      <div class="field"><label for="s-per-page">每页文章数（3–24）</label><input id="s-per-page" type="number" name="home_per_page" min="3" max="24" value="<%= theme.home.per_page %>" /></div>
+      <div class="field">
+        <label for="s-columns">文章列表双列断点</label>
+        <select id="s-columns" name="home_columns_breakpoint">
+          <option value="0" <%= theme.home.columns_breakpoint === 0 ? 'selected' : '' %>>关闭双列（始终单列）</option>
+          <option value="1280" <%= theme.home.columns_breakpoint === 1280 ? 'selected' : '' %>>≥ 1280px 双列</option>
+          <option value="1440" <%= theme.home.columns_breakpoint === 1440 ? 'selected' : '' %>>≥ 1440px 双列</option>
+          <option value="1500" <%= theme.home.columns_breakpoint === 1500 ? 'selected' : '' %>>≥ 1500px 双列</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">区块标题文案</h2>
+    <div class="form-grid">
+      <div class="field"><label for="h-featured">精选区标题</label><input id="h-featured" type="text" name="home_heading_featured" value="<%= theme.home.headings.featured %>" maxlength="40" /></div>
+      <div class="field"><label for="h-auto-lead">自动头条标题</label><input id="h-auto-lead" type="text" name="home_heading_auto_lead" value="<%= theme.home.headings.auto_lead %>" maxlength="40" /></div>
+      <div class="field"><label for="h-after-lead">自动头条后列表标题</label><input id="h-after-lead" type="text" name="home_heading_after_lead" value="<%= theme.home.headings.after_lead %>" maxlength="40" /></div>
+      <div class="field"><label for="h-after-featured">精选后列表标题</label><input id="h-after-featured" type="text" name="home_heading_after_featured" value="<%= theme.home.headings.after_featured %>" maxlength="40" /></div>
+      <div class="field"><label for="h-latest">无头条时列表标题</label><input id="h-latest" type="text" name="home_heading_latest" value="<%= theme.home.headings.latest %>" maxlength="40" /></div>
+      <div class="field"><label for="h-search">搜索结果标题</label><input id="h-search" type="text" name="home_heading_search" value="<%= theme.home.headings.search %>" maxlength="40" /></div>
+      <div class="field"><label for="h-all-link">「查看全部」链接文案</label><input id="h-all-link" type="text" name="home_heading_all_link" value="<%= theme.home.headings.all_link %>" maxlength="40" /></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">卡片显示字段</h2>
+    <div class="checkbox-grid">
+      <label><input type="checkbox" name="home_card_summary" value="1" <%= theme.home.card_fields.summary ? 'checked' : '' %> /> 摘要</label>
+      <label><input type="checkbox" name="home_card_category" value="1" <%= theme.home.card_fields.category ? 'checked' : '' %> /> 栏目</label>
+      <label><input type="checkbox" name="home_card_reading_time" value="1" <%= theme.home.card_fields.reading_time ? 'checked' : '' %> /> 阅读时长</label>
+      <label><input type="checkbox" name="home_card_views" value="1" <%= theme.home.card_fields.views ? 'checked' : '' %> /> 阅读量</label>
+      <label><input type="checkbox" name="home_card_tags" value="1" <%= theme.home.card_fields.tags ? 'checked' : '' %> /> 标签</label>
+      <label><input type="checkbox" name="home_card_thumbnail" value="1" <%= theme.home.card_fields.thumbnail ? 'checked' : '' %> /> 缩略图</label>
+      <label><input type="checkbox" name="home_card_work_meta" value="1" <%= theme.home.card_fields.work_meta ? 'checked' : '' %> /> 作品信息</label>
+    </div>
+  </section>
+
+  <div class="sticky-actions">
+    <button type="submit" class="button-primary">保存首页设置</button>
+    <span class="muted">保存后立即生效；首页头条与卡片字段会按这里的选项渲染。</span>
+  </div>
+</form>
+
+<%- include('partials/foot') %>

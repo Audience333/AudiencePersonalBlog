@@ -1,0 +1,17 @@
+<%
+  var settingsTabs = [
+    { key: "basic", href: "/admin/settings", label: "基础信息" },
+    { key: "home", href: "/admin/settings/home", label: "首页" },
+    { key: "sidebar", href: "/admin/settings/sidebar", label: "侧栏与组件" },
+    { key: "post", href: "/admin/settings/post", label: "阅读页" },
+    { key: "pages", href: "/admin/settings/pages", label: "页面与页脚" },
+    { key: "appearance", href: "/admin/settings/appearance", label: "外观" },
+    { key: "stats", href: "/admin/settings/stats", label: "统计" },
+    { key: "advanced", href: "/admin/settings/advanced", label: "高级" }
+  ];
+%>
+<nav class="settings-tabs" aria-label="站点设置分类">
+  <% settingsTabs.forEach(function (tab) { %>
+  <a href="<%= tab.href %>" class="<%= tab.key === active ? 'is-active' : '' %>"<% if (tab.key === active) { %> aria-current="page"<% } %>><%= tab.label %></a>
+  <% }) %>
+</nav>

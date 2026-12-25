@@ -1,5 +1,6 @@
 <%
   var pageLabels = { link: 'NETWORK · 友链', resource: 'LIBRARY · 资源库', about: 'PROFILE · 关于' };
+  var pageLabel = (theme.pages.page_labels && theme.pages.page_labels[page.slug]) || pageLabels[page.slug] || 'PAGE · 页面';
   var hasBody = rendered && rendered.html && rendered.html.trim().length > 0;
   var baseUrl = (siteUrl || 'https://audience.ink').replace(/\/$/, '');
   var siteAvatar = site.avatar || '/img/avatar.jpg';
@@ -16,13 +17,13 @@
 <%- include('partials/site-head', { pageClass: 'page-' + page.slug, post: null }) %>
 
 <header class="page-header page-header-plain">
-  <p class="hero-label"><%= pageLabels[page.slug] || 'PAGE · 页面' %></p>
+  <p class="hero-label"><%= pageLabel %></p>
   <h1 class="page-title"><%= page.title %></h1>
   <% if (page.summary) { %><p class="page-meta"><%= page.summary %></p><% } %>
 </header>
 
 <% if (hasBody) { %>
-<article class="card article-card<%= page.slug === 'resource' ? ' resource-article' : '' %>">
+<article class="card article-card<%= (page.slug === 'resource' && theme.pages.resource.cards) ? ' resource-article' : '' %>">
   <div class="prose">
     <%- rendered.html %>
   </div>
@@ -34,7 +35,7 @@
 <section class="card link-group">
   <h2 class="section-title"><span><%= group.name %></span></h2>
   <% if (group.description) { %><p class="link-group-desc"><%= group.description %></p><% } %>
-  <div class="friends-grid">
+  <div class="friends-grid<%= theme.pages.link.grid ? '' : ' friends-list' %>">
     <% group.links.forEach(function (l, i) { %>
     <% var avatarSrc = helpers.linkAvatar(l); %>
     <a class="friend-card" href="<%= l.url %>" target="_blank" rel="noopener noreferrer">
@@ -50,7 +51,7 @@
 <% }) %>
 <% } %>
 
-<% if (page.slug === 'link') { %>
+<% if (page.slug === 'link' && theme.pages.link.info_card) { %>
 <section class="card site-info-card" aria-labelledby="site-info-title">
   <h2 class="section-title" id="site-info-title"><span>本站信息</span></h2>
   <p class="site-info-desc">想交换友链？可以直接复制下面的信息。</p>

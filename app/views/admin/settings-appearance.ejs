@@ -1,0 +1,43 @@
+<%- include('partials/head') %>
+
+<div class="page-head">
+  <div><h1>外观设置</h1><p class="muted">在安全预设范围内调整配色、圆角、正文行宽与容器最大宽度；不开放任意 CSS/JS 注入。</p></div>
+</div>
+
+<%- include('partials/settings-tabs', { active: 'appearance' }) %>
+
+<form method="post" action="/admin/settings/appearance" class="settings-form">
+  <input type="hidden" name="_csrf" value="<%= csrf %>" />
+
+  <section class="panel">
+    <h2 class="panel-title">配色方案</h2>
+    <div class="form-grid">
+      <div class="field">
+        <label for="a-palette">主题配色</label>
+        <select id="a-palette" name="appearance_palette">
+          <% Object.keys(paletteLabels).forEach(function (key) { %>
+          <option value="<%= key %>" <%= theme.appearance.palette === key ? 'selected' : '' %>><%= paletteLabels[key] %></option>
+          <% }) %>
+        </select>
+        <p class="field-help">各方案已预设主色、浅色底与边框对比度；默认「纸白紫」与当前线上一致。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">版式参数</h2>
+    <div class="form-grid three">
+      <div class="field"><label for="a-radius">卡片圆角（8–16px）</label><input id="a-radius" type="number" name="appearance_radius" min="8" max="16" value="<%= theme.appearance.radius %>" /></div>
+      <div class="field"><label for="a-measure">正文行宽（660–780px）</label><input id="a-measure" type="number" name="appearance_measure" min="660" max="780" value="<%= theme.appearance.measure %>" /></div>
+      <div class="field"><label for="a-container">最大容器宽度（1400–1920px）</label><input id="a-container" type="number" name="appearance_container_max" min="1400" max="1920" value="<%= theme.appearance.container_max %>" /></div>
+    </div>
+    <p class="field-help">容器宽度仍会随视口按 90vw 流式变化，只影响超大屏时的最大宽度。</p>
+  </section>
+
+  <div class="sticky-actions">
+    <button type="submit" class="button-primary">保存外观设置</button>
+    <span class="muted">保存后立即生效；如需恢复默认可在「高级」页签重置。</span>
+  </div>
+</form>
+
+<%- include('partials/foot') %>

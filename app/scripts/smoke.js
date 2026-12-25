@@ -67,7 +67,7 @@ ok("概览页登录后可访问", res.status === 200 && html.includes("概览"))
 const csrf = csrfFrom(html);
 ok("后台提供 CSRF token", csrf.length > 10);
 
-for (const path of ["/admin/posts", "/admin/posts/new", "/admin/pages", "/admin/comments", "/admin/media", "/admin/links", "/admin/contacts", "/admin/settings", "/admin/system", "/admin/account"]) {
+for (const path of ["/admin/posts", "/admin/posts/new", "/admin/pages", "/admin/comments", "/admin/media", "/admin/links", "/admin/contacts", "/admin/settings", "/admin/settings/home", "/admin/settings/sidebar", "/admin/settings/post", "/admin/settings/pages", "/admin/settings/appearance", "/admin/settings/stats", "/admin/settings/advanced", "/admin/system", "/admin/account"]) {
   const r = await request(path);
   const t = await text(r);
   ok(`后台页面 ${path}`, r.status === 200 && !t.includes("服务器错误"));
@@ -177,19 +177,69 @@ res = await request("/2026/11/01/import-check-2/");
 html = await text(res);
 ok("垃圾评论不再公开", !html.includes("这是一条验收评论。"));
 
-// 8. 设置即时生效
+// 8. 站点设置（分页签）即时生效
 res = await form("/admin/settings", {
   _csrf: csrf, title: "Au's Blog", subtitle: "验收中的格言", description: "一个记录作品、想法与学习过程的个人网站。",
   author: "观众", avatar: "/img/avatar.jpg", icp: "测试ICP备00000000号-1",
   police_icp: "测试公网安备 11010502000000号", police_icp_url: "", footer_note: "用文字与代码，记录生活。",
-  hero_label: "SELECTED · 精选", hero_title: "", hero_text: "", comment_intro: "欢迎留下你的想法。邮箱不会公开，仅用于识别与必要通知。",
   share_image: "", favicon: "/img/favicon.svg",
-  music_playlist: "内置测试 | https://example.com/test.mp3 | /img/favicon.svg",
+});
+ok("基础设置保存成功", res.status === 302);
+res = await form("/admin/settings/home", {
+  _csrf: csrf, hero_label: "SELECTED · 精选验收", hero_title: "", hero_text: "",
+  home_hero_visible: "1", home_lead_mode: "auto", home_per_page: "6", home_columns_breakpoint: "1280",
+  home_heading_featured: "精选", home_heading_auto_lead: "最新验收", home_heading_after_lead: "更多验收",
+  home_heading_after_featured: "最新文章", home_heading_latest: "最新文章", home_heading_search: "检索结果", home_heading_all_link: "全部验收 →",
+  home_card_summary: "1", home_card_category: "1", home_card_reading_time: "1", home_card_views: "0",
+  home_card_tags: "1", home_card_thumbnail: "1", home_card_work_meta: "1",
+});
+ok("首页设置保存成功", res.status === 302);
+res = await form("/admin/settings/sidebar", {
+  _csrf: csrf,
+  sidebar_card: ["ambient", "tags", "author", "friends"], sidebar_visible: ["1", "1", "1", "0"],
+  article_ambient: "1", article_tags: "1", article_author: "1", sidebar_friends_limit: "3",
+  widgets_enabled: "1", widgets_show_clock: "1", widgets_show_date: "1", widgets_clock_format: "24",
+  widgets_weather_enabled: "1", widgets_weather_city: "成都", widgets_weather_lat: "30.5728", widgets_weather_lon: "104.0668",
+  widgets_radio_enabled: "1", widgets_default_volume: "0.6",
+  music_title: ["内置测试"], music_url: ["https://example.com/test.mp3"], music_cover: ["/img/favicon.svg"],
+});
+ok("侧栏与组件设置保存成功", res.status === 302);
+res = await form("/admin/settings/post", {
+  _csrf: csrf, post_cover_max_height: "360", post_toc_min_headings: "3", post_floating_toc: "1", post_related_count: "3",
+  post_reading_progress: "1", post_back_to_top: "1", post_code_copy: "1", post_lightbox: "1",
+  post_show_views: "1", post_show_updated: "1", post_show_comment_link: "1", post_comment_zero_label: "参与讨论",
+  post_license_text: "CC BY-NC-SA 4.0", post_license_url: "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  comments_enabled: "1", comment_intro: "欢迎留下你的想法。邮箱不会公开，仅用于识别与必要通知。",
+});
+ok("阅读页设置保存成功", res.status === 302);
+res = await form("/admin/settings/pages", {
+  _csrf: csrf, page_label_about: "PROFILE · 关于", page_label_resource: "LIBRARY · 资源库", page_label_link: "NETWORK · 友链",
+  archive_eyebrow: "ARCHIVE · 全部记录", archive_title: "归档", archive_meta: "按时间排列", archive_months: "1",
+  link_info_card: "1", link_grid: "1", resource_cards: "1",
   nav_label: ["文章", "作品", "资源库", "关于"],
   nav_url: ["/categories/文章/", "/categories/作品/", "/resource/", "/about/"],
-  comments_enabled: "1",
+  footer_show_stats: "1",
+  footer_label: ["归档", "友链", "随机一篇", "RSS"],
+  footer_url: ["/archives/", "/link/", "/random/", "/atom.xml"],
+  footer_visible: ["1", "1", "1", "1"],
 });
-ok("设置保存成功（结构化导航）", res.status === 302);
+ok("页面与页脚设置保存成功", res.status === 302);
+res = await form("/admin/settings/appearance", {
+  _csrf: csrf, appearance_palette: "mist", appearance_radius: "12", appearance_measure: "720", appearance_container_max: "1920",
+});
+ok("外观设置保存成功", res.status === 302);
+res = await form("/admin/settings/stats", {
+  _csrf: csrf, stats_enabled: "1", stats_show_today: "1", stats_retention_days: "180",
+});
+ok("统计设置保存成功", res.status === 302);
+res = await form("/admin/settings/appearance", {
+  _csrf: csrf, appearance_palette: "not-a-palette", appearance_radius: "12", appearance_measure: "720", appearance_container_max: "1920",
+});
+ok("非法外观配置被拒绝", res.status === 302 && (res.headers.get("location") || "").includes("err="));
+res = await request("/admin/settings/advanced/export");
+const exportedConfig = await res.json();
+ok("主题配置可导出", res.status === 200 && exportedConfig.appearance.palette === "mist" && exportedConfig.home.per_page === 6);
+
 res = await request("/");
 html = await text(res);
 ok("设置立即在首页生效", html.includes("验收中的格言"));
@@ -197,7 +247,9 @@ ok("工信部备案号显示", html.includes("测试ICP备00000000号-1"));
 ok("公安备案号显示", html.includes("测试公网安备 11010502000000号"));
 ok("公安备案链接自动生成", html.includes("beian.mps.gov.cn/#/query/webSearch?code=11010502000000"));
 ok("导航行结构生效", html.includes('href="/resource/"') && html.includes('href="/about/"'));
-ok("首页头条卡片与此刻电台生效", html.includes("lead-card") && html.includes("sidebar-ambient") && html.includes("内置测试"));
+ok("首页自定义标题与头条/电台生效", html.includes("最新验收") && html.includes("更多验收") && html.includes("lead-card") && html.includes("sidebar-ambient") && html.includes("内置测试"));
+ok("侧栏卡片顺序与隐藏设置生效", html.includes("sidebar-friends") === false && html.includes("sidebar-ambient"));
+ok("外观配色变量生效", html.includes("--accent:#185FA5"));
 res = await request("/archives/");
 html = await text(res);
 ok("归档页使用时间轴视图", html.includes("archive-timeline") && html.includes("archive-item"));

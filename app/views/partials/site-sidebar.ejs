@@ -5,96 +5,111 @@
     mail: '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.4" y="2.8" width="11.2" height="8.4" rx="1.2"/><path d="M1.8 3.4L7 7.4L12.2 3.4"/></svg>'
   };
   var avatarColors = ['#534AB7', '#5f5e58', '#6d6c65', '#7a7890'];
-  var sidebarPath = decodeURIComponent(currentPath || '/');
-  var isPostPage = /^\/\d{4}\/\d{2}\/\d{2}\//.test(sidebarPath);
-  var hideAuthor = sidebarPath.indexOf('/about') === 0;
-  var hideContacts = hideAuthor || isPostPage;
-  var hideFriends = sidebarPath.indexOf('/link') === 0 || isPostPage;
+  var cards = sidebarPlan.cards;
+  var widgetCfg = theme.widgets;
+  var showClock = widgetCfg.show_clock;
+  var showWeather = widgetCfg.weather_enabled;
+  var showRadio = widgetCfg.radio_enabled;
+  var showNow = showClock || showWeather;
 %>
+<% if (cards.length) { %>
 <aside class="sidebar" aria-label="站点信息">
-  <% if (!hideAuthor) { %>
-  <section class="card sidebar-card sidebar-author">
-    <h2 class="section-title">关于</h2>
-    <p class="about-name"><a class="about-link" href="/about/"><%= site.author %></a></p>
-    <p class="about-desc"><%= site.description %></p>
-    <% if (!hideContacts && sidebar.contacts.length) { %>
-    <div class="divider"></div>
-    <h2 class="section-title">联系</h2>
-    <ul class="side-list">
-      <% sidebar.contacts.forEach(function (c) { %>
-      <li>
-        <a class="side-row" href="<%= c.url %>"<% if (/^https?:/.test(c.url)) { %> target="_blank" rel="noopener noreferrer"<% } %>>
-          <span class="side-icon icon-<%= c.icon %>"><%- iconPaths[c.icon] || iconPaths.mail %></span>
-          <span class="side-text"><b><%= c.name %></b><span><%= c.handle || c.url.replace(/^mailto:/, '') %></span></span>
-        </a>
-      </li>
-      <% }) %>
-    </ul>
-    <% } %>
-  </section>
-  <% } %>
-
-  <section class="card sidebar-card sidebar-ambient" id="ambient-card"
-    data-playlist="<%= JSON.stringify(musicTracks || []) %>" aria-label="此刻与档案电台">
-    <div class="ambient-now">
-      <div class="ambient-clock">
-        <span class="ambient-time js-clock-time">--:--</span>
-        <span class="ambient-date js-clock-date">此刻</span>
+  <% cards.forEach(function (card) { %>
+    <% if (card === 'author') { %>
+    <section class="card sidebar-card sidebar-author">
+      <h2 class="section-title">关于</h2>
+      <p class="about-name"><a class="about-link" href="/about/"><%= site.author %></a></p>
+      <p class="about-desc"><%= site.description %></p>
+      <% if (sidebarPlan.contacts) { %>
+      <div class="divider"></div>
+      <h2 class="section-title">联系</h2>
+      <ul class="side-list">
+        <% sidebar.contacts.forEach(function (c) { %>
+        <li>
+          <a class="side-row" href="<%= c.url %>"<% if (/^https?:/.test(c.url)) { %> target="_blank" rel="noopener noreferrer"<% } %>>
+            <span class="side-icon icon-<%= c.icon %>"><%- iconPaths[c.icon] || iconPaths.mail %></span>
+            <span class="side-text"><b><%= c.name %></b><span><%= c.handle || c.url.replace(/^mailto:/, '') %></span></span>
+          </a>
+        </li>
+        <% }) %>
+      </ul>
+      <% } %>
+    </section>
+    <% } else if (card === 'ambient') { %>
+    <section class="card sidebar-card sidebar-ambient" id="ambient-card"
+      data-playlist="<%= JSON.stringify(widgetCfg.playlist || []) %>"
+      data-clock-format="<%= widgetCfg.clock_format %>"
+      data-show-date="<%= widgetCfg.show_date ? '1' : '0' %>"
+      data-weather-enabled="<%= showWeather ? '1' : '0' %>"
+      data-radio-enabled="<%= showRadio ? '1' : '0' %>"
+      data-default-volume="<%= widgetCfg.default_volume %>"
+      aria-label="此刻与档案电台">
+      <% if (showNow) { %>
+      <div class="ambient-now">
+        <% if (showClock) { %>
+        <div class="ambient-clock">
+          <span class="ambient-time js-clock-time">--:--</span>
+          <% if (widgetCfg.show_date) { %><span class="ambient-date js-clock-date">此刻</span><% } %>
+        </div>
+        <% } %>
+        <% if (showWeather) { %>
+        <div class="ambient-weather" role="status" aria-live="polite">
+          <span class="weather-glyph js-weather-icon" aria-hidden="true"></span>
+          <div class="weather-text">
+            <b class="js-weather-temp">--°</b>
+            <span class="js-weather-desc">天气加载中</span>
+          </div>
+        </div>
+        <% } %>
       </div>
-      <div class="ambient-weather" role="status" aria-live="polite">
-        <span class="weather-glyph js-weather-icon" aria-hidden="true"></span>
-        <div class="weather-text">
-          <b class="js-weather-temp">--°</b>
-          <span class="js-weather-desc">天气加载中</span>
+      <% } %>
+      <% if (showRadio) { %>
+      <% if (showNow) { %><div class="divider"></div><% } %>
+      <div class="ambient-player">
+        <div class="player-row">
+          <button type="button" class="player-play js-player-toggle" aria-label="播放音乐" aria-pressed="false"><svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5l7 4.5-7 4.5z" fill="currentColor"/></svg></button>
+          <button type="button" class="player-meta js-player-meta" aria-expanded="false" aria-controls="player-panel-list" title="展开歌单">
+            <b><span class="js-player-title">档案电台</span><span class="player-caret" aria-hidden="true">▾</span></b>
+            <span class="js-player-sub">点击播放 · 环境音乐</span>
+          </button>
+          <button type="button" class="player-next js-player-next" aria-label="下一首" title="下一首">›</button>
+        </div>
+        <div class="player-panel js-player-panel" id="player-panel-list" hidden>
+          <div class="player-tracks js-player-tracks"></div>
+          <label class="player-volume">
+            <span>音量</span>
+            <input type="range" min="0" max="1" step="0.05" value="<%= widgetCfg.default_volume %>" class="js-player-volume" aria-label="音量" />
+          </label>
         </div>
       </div>
-    </div>
-    <div class="divider"></div>
-    <div class="ambient-player">
-      <div class="player-row">
-        <button type="button" class="player-play js-player-toggle" aria-label="播放音乐" aria-pressed="false"><svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5l7 4.5-7 4.5z" fill="currentColor"/></svg></button>
-        <button type="button" class="player-meta js-player-meta" aria-expanded="false" aria-controls="player-panel-list" title="展开歌单">
-          <b><span class="js-player-title">档案电台</span><span class="player-caret" aria-hidden="true">▾</span></b>
-          <span class="js-player-sub">点击播放 · 环境音乐</span>
-        </button>
-        <button type="button" class="player-next js-player-next" aria-label="下一首" title="下一首">›</button>
+      <% } %>
+    </section>
+    <% } else if (card === 'tags') { %>
+    <section class="card sidebar-card sidebar-tags">
+      <h2 class="section-title">标签</h2>
+      <div class="tag-list">
+        <% sidebar.tags.forEach(function (tag) { %>
+        <a class="pill" href="/tags/<%= encodeURIComponent(tag.slug) %>/"><%= tag.name %></a>
+        <% }) %>
       </div>
-      <div class="player-panel js-player-panel" id="player-panel-list" hidden>
-        <div class="player-tracks js-player-tracks"></div>
-        <label class="player-volume">
-          <span>音量</span>
-          <input type="range" min="0" max="1" step="0.05" value="0.6" class="js-player-volume" aria-label="音量" />
-        </label>
-      </div>
-    </div>
-  </section>
-
-  <% if (sidebar.tags.length) { %>
-  <section class="card sidebar-card sidebar-tags">
-    <h2 class="section-title">标签</h2>
-    <div class="tag-list">
-      <% sidebar.tags.forEach(function (tag) { %>
-      <a class="pill" href="/tags/<%= encodeURIComponent(tag.slug) %>/"><%= tag.name %></a>
-      <% }) %>
-    </div>
-  </section>
-  <% } %>
-
-  <% if (!hideFriends && sidebar.links.length) { %>
-  <section class="card sidebar-card sidebar-friends">
-    <h2 class="section-title">友链</h2>
-    <ul class="side-list">
-      <% sidebar.links.forEach(function (l, i) { %>
-      <li>
-        <a class="side-row" href="<%= l.url %>" target="_blank" rel="noopener noreferrer">
-          <% var avatarSrc = helpers.linkAvatar(l); %>
-          <span class="link-avatar<%= avatarSrc ? ' has-avatar' : '' %>" style="background:<%= avatarColors[i % avatarColors.length] %>" aria-hidden="true"><span class="link-avatar-text"><%= String(l.name || '?').trim().charAt(0).toUpperCase() %></span><% if (avatarSrc) { %><img class="link-avatar-img" src="<%= avatarSrc %>" alt="" loading="lazy" decoding="async"><% } %></span>
-          <span class="side-text"><b><%= l.name %></b><span><%= l.description || l.url.replace(/^https?:\/\//, '') %></span></span>
-        </a>
-      </li>
-      <% }) %>
-    </ul>
-    <p class="side-more"><a href="/link/">全部友链 →</a></p>
-  </section>
-  <% } %>
+    </section>
+    <% } else if (card === 'friends') { %>
+    <section class="card sidebar-card sidebar-friends">
+      <h2 class="section-title">友链</h2>
+      <ul class="side-list">
+        <% sidebarPlan.friends.forEach(function (l, i) { %>
+        <li>
+          <a class="side-row" href="<%= l.url %>" target="_blank" rel="noopener noreferrer">
+            <% var avatarSrc = helpers.linkAvatar(l); %>
+            <span class="link-avatar<%= avatarSrc ? ' has-avatar' : '' %>" style="background:<%= avatarColors[i % avatarColors.length] %>" aria-hidden="true"><span class="link-avatar-text"><%= String(l.name || '?').trim().charAt(0).toUpperCase() %></span><% if (avatarSrc) { %><img class="link-avatar-img" src="<%= avatarSrc %>" alt="" loading="lazy" decoding="async"><% } %></span>
+            <span class="side-text"><b><%= l.name %></b><span><%= l.description || l.url.replace(/^https?:\/\//, '') %></span></span>
+          </a>
+        </li>
+        <% }) %>
+      </ul>
+      <p class="side-more"><a href="/link/">全部友链 →</a></p>
+    </section>
+    <% } %>
+  <% }) %>
 </aside>
+<% } %>

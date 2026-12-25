@@ -105,7 +105,7 @@
 
   /* ---------- 图片灯箱 ---------- */
   var articleImages = Array.prototype.slice.call(document.querySelectorAll("#post-body img, .post-cover img"));
-  if (articleImages.length) {
+  if (articleImages.length && document.body.dataset.lightbox !== "0") {
     var lightbox = document.createElement("dialog");
     lightbox.className = "lightbox";
     lightbox.setAttribute("aria-label", "图片查看器");
@@ -216,24 +216,31 @@
   /* ---------- 文章阅读进度 / 回到顶部 / 目录高亮 ---------- */
   var postBody = document.getElementById("post-body");
   if (postBody) {
-    var progress = document.createElement("div");
-    progress.className = "reading-progress";
-    progress.setAttribute("aria-hidden", "true");
-    var progressBar = document.createElement("span");
-    progress.appendChild(progressBar);
-    document.body.appendChild(progress);
-
-    var backTop = document.createElement("button");
-    backTop.type = "button";
-    backTop.className = "back-to-top";
-    backTop.setAttribute("aria-label", "回到顶部");
-    backTop.title = "回到顶部";
-    backTop.textContent = "↑";
-    document.body.appendChild(backTop);
-    backTop.addEventListener("click", function () {
-      var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
-    });
+    var pageFlags = document.body.dataset;
+    var progress = null;
+    var progressBar = null;
+    var backTop = null;
+    if (pageFlags.progress !== "0") {
+      progress = document.createElement("div");
+      progress.className = "reading-progress";
+      progress.setAttribute("aria-hidden", "true");
+      progressBar = document.createElement("span");
+      progress.appendChild(progressBar);
+      document.body.appendChild(progress);
+    }
+    if (pageFlags.backTop !== "0") {
+      backTop = document.createElement("button");
+      backTop.type = "button";
+      backTop.className = "back-to-top";
+      backTop.setAttribute("aria-label", "回到顶部");
+      backTop.title = "回到顶部";
+      backTop.textContent = "↑";
+      document.body.appendChild(backTop);
+      backTop.addEventListener("click", function () {
+        var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+      });
+    }
 
     var tocLinks = Array.prototype.slice.call(document.querySelectorAll(".post-toc a[href^='#']"));
     var tocTargets = tocLinks.map(function (link) {
@@ -242,7 +249,7 @@
       return el ? { link: link, el: el } : null;
     }).filter(Boolean);
 
-    if (tocLinks.length) {
+    if (tocLinks.length && pageFlags.floatingToc !== "0") {
       var tocDialog = document.createElement("dialog");
       tocDialog.className = "toc-dialog";
       tocDialog.setAttribute("aria-label", "文章目录");
@@ -295,8 +302,8 @@
       var doc = document.documentElement;
       var max = doc.scrollHeight - window.innerHeight;
       var ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
-      progressBar.style.transform = "scaleX(" + ratio.toFixed(4) + ")";
-      backTop.classList.toggle("is-visible", window.scrollY > 640);
+      if (progressBar) progressBar.style.transform = "scaleX(" + ratio.toFixed(4) + ")";
+      if (backTop) backTop.classList.toggle("is-visible", window.scrollY > 640);
       if (tocTargets.length) {
         var active = null;
         tocTargets.forEach(function (item) {

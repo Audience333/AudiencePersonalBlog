@@ -8,6 +8,7 @@ import { config } from "../server/config.js";
 import { allSettings, invalidateSettings, setSetting } from "../server/settings.js";
 import { ensureTags } from "../server/content.js";
 import { generateImageVariants, mediaVariants } from "../server/media.js";
+import { getThemeConfig, saveThemeConfig } from "../server/theme-config.js";
 
 const changes = [];
 const settings = allSettings();
@@ -44,6 +45,25 @@ if (combined) {
   });
   tx();
   changes.push(`拆分标签「${combined.name}」为 ${parts.join(" / ")}（${postIds.length} 篇文章）`);
+}
+
+// 旧版音乐歌单（settings.music_playlist 多行文本）迁移到主题配置
+const legacyPlaylist = String(settings.music_playlist || "").trim();
+if (legacyPlaylist) {
+  const theme = getThemeConfig();
+  if (!theme.widgets.playlist.length) {
+    const tracks = [];
+    for (const line of legacyPlaylist.split(/\r?\n/)) {
+      const parts = line.split("|").map((part) => part.trim());
+      if (!parts[0] || !parts[1]) continue;
+      if (!/^https:\/\//i.test(parts[1]) && !parts[1].startsWith("/")) continue;
+      tracks.push({ title: parts[0].slice(0, 80), url: parts[1].slice(0, 500), cover: (parts[2] || "").slice(0, 500) });
+    }
+    if (tracks.length) {
+      saveThemeConfig("widgets", { ...theme.widgets, playlist: tracks.slice(0, 20) });
+      changes.push(`旧版音乐歌单迁移到主题配置（${tracks.length} 首）`);
+    }
+  }
 }
 
 // 资源库按主题分组（仅处理旧版单组内容，不覆盖后来手动编辑的版本）

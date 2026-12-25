@@ -1,9 +1,10 @@
 <%- include('partials/site-head', { pageClass: 'page-archive', post: null }) %>
 
 <header class="page-header page-header-plain">
-  <p class="hero-label">ARCHIVE · 全部记录</p>
-  <h1 class="page-title">归档</h1>
-  <p class="page-meta"><%= yearFilter ? (yearFilter + ' 年' + (monthFilter ? ' ' + monthFilter + ' 月' : '')) : '按时间排列' %> · 共 <%= total %> 篇</p>
+  <p class="hero-label"><%= theme.pages.archive.eyebrow %></p>
+  <h1 class="page-title"><%= theme.pages.archive.title %></h1>
+  <p class="page-meta"><%= yearFilter ? (yearFilter + ' 年' + (monthFilter ? ' ' + monthFilter + ' 月' : '')) : theme.pages.archive.meta %> · 共 <%= total %> 篇</p>
+  <% if (theme.pages.archive.months) { %>
   <nav class="archive-filter" aria-label="月份筛选">
     <span class="archive-filter-label">月份</span>
     <div class="archive-months">
@@ -13,6 +14,7 @@
       <% }) %>
     </div>
   </nav>
+  <% } %>
 </header>
 
 <%

@@ -7,11 +7,15 @@
   var isWork = post.category_name === '作品' || stack.length > 0 || !!statusLabel || !!demoUrl || !!repoUrl;
   var archiveLabel = post.archive_label || helpers.archiveId(post);
   var pubDate = helpers.formatDate(post.published_at);
-  var updatedDate = post.revision > 1 ? helpers.formatDate(post.updated_at) : '';
+  var postCfg = theme.post;
+  var updatedDate = postCfg.show_updated && post.revision > 1 ? helpers.formatDate(post.updated_at) : '';
   if (updatedDate === pubDate) updatedDate = '';
   var commentsEnabled = post.allow_comments && site.comments_enabled === '1';
   var relatedList = (typeof related !== 'undefined' && related) ? related : [];
   var isPreview = typeof preview !== 'undefined' && preview;
+  var showViews = theme.stats.enabled && postCfg.show_views;
+  var showCommentLink = commentsEnabled && postCfg.show_comment_link && !isPreview;
+  var zeroLabel = postCfg.comment_zero_label || '参与讨论';
 %>
 <%- include('partials/site-head', { pageClass: 'page-post' }) %>
 
@@ -31,8 +35,8 @@
     <% if (post.category_name) { %><span aria-hidden="true">·</span><a href="/categories/<%= encodeURIComponent(post.category_slug) %>/"><%= post.category_name %></a><% } %>
     <span aria-hidden="true">·</span><span><%= rendered.words %> 字</span>
     <span aria-hidden="true">·</span><span><%= rendered.minutes %> 分钟</span>
-    <% if (!isPreview && post.views !== undefined) { %><span aria-hidden="true">·</span><span>阅读 <%= helpers.formatNumber(post.views) %></span><% } %>
-    <% if (commentsEnabled && !isPreview) { %><span aria-hidden="true">·</span><a class="post-meta-link" href="#comments"><%= commentCount > 0 ? '评论 ' + commentCount : '参与讨论' %></a><% } %>
+    <% if (showViews && post.views !== undefined) { %><span aria-hidden="true">·</span><span>阅读 <%= helpers.formatNumber(post.views) %></span><% } %>
+    <% if (showCommentLink) { %><span aria-hidden="true">·</span><a class="post-meta-link" href="#comments"><%= commentCount > 0 ? '评论 ' + commentCount : zeroLabel %></a><% } %>
   </p>
 </header>
 
@@ -86,12 +90,14 @@
   </div>
   <% } %>
 
+  <% if (postCfg.license_text) { %>
   <div class="divider"></div>
   <footer class="post-license">
     <p>© <%= site.author %> · <%= helpers.formatDate(post.published_at) %> · 本文采用
-      <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a> 许可协议
+      <% if (postCfg.license_url) { %><a href="<%= postCfg.license_url %>" target="_blank" rel="noopener noreferrer"><%= postCfg.license_text %></a> 许可协议<% } else { %><%= postCfg.license_text %> 许可协议<% } %>
     </p>
   </footer>
+  <% } %>
 </article>
 
 <% if (prev || nextPost) { %>

@@ -15,6 +15,12 @@ import { ipHash, isHttpUrl, splitList } from "../util.js";
 import { deleteMedia, groupMediaByArticle, listMedia, registerMedia, updateMedia, upload } from "../media.js";
 import { normalizeAvatarUrl } from "../avatar.js";
 import { auditTrail, backupPath, createBackup, createFullBackup, deleteBackup, listBackups, systemStatus } from "../backup.js";
+import {
+  getThemeConfig, saveThemeConfigPatch, replaceThemeConfig, resetThemeConfig, diffSummary,
+  PALETTE_LABELS, SIDEBAR_CARDS,
+} from "../theme-config.js";
+import { clearWeatherCache } from "../weather.js";
+import { pruneVisitorDays } from "../stats.js";
 
 const router = express.Router();
 const memoryUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 2 * 1024 * 1024, files: 1 } });
@@ -226,18 +232,20 @@ router.get("/posts/:id(\\d+)/export", (req, res) => {
 router.get("/posts/:id(\\d+)/preview", (req, res) => {
   const post = getPostById(Number(req.params.id));
   if (!post) return res.status(404).render("admin/notfound", { title: "文章不存在", section: "posts" });
-  const rendered = renderMarkdown(post.body, { title: post.title });
+  const tcfg = getThemeConfig();
+  const rendered = renderMarkdown(post.body, { title: post.title, codeCopy: tcfg.post.code_copy });
   const { prev, next: nextPost } = post.status === "published" ? neighbors(post) : { prev: null, next: null };
   res.render("post", {
     title: `${post.title}（预览）`, description: post.summary, post, rendered,
-    showToc: rendered.toc.length >= 3, prev, nextPost, related: [],
+    showToc: tcfg.post.toc_min_headings > 0 && rendered.toc.filter((t) => t.level <= 3).length >= tcfg.post.toc_min_headings,
+    prev, nextPost, related: [],
     comments: [], commentCount: 0, commentError: "", commentValues: {}, preview: true,
   });
 });
 
 /* ---------- 预览与导入 ---------- */
 router.post("/api/preview", (req, res) => {
-  const rendered = renderMarkdown(String(req.body?.markdown || ""));
+  const rendered = renderMarkdown(String(req.body?.markdown || ""), { codeCopy: getThemeConfig().post.code_copy });
   res.json({ html: rendered.html, toc: rendered.toc, words: rendered.words, minutes: rendered.minutes });
 });
 
@@ -469,46 +477,321 @@ router.post("/contacts/:id(\\d+)/delete", (req, res) => {
   res.redirect(`/admin/contacts?ok=${encodeURIComponent("联系方式已删除")}`);
 });
 
-/* ---------- 设置 ---------- */
+/* ---------- 站点设置（分页签） ---------- */
+function formList(value) {
+  if (value === undefined || value === null) return [];
+  return Array.isArray(value) ? value : [value];
+}
+
+function zipRows(body, keys) {
+  const lists = keys.map((key) => formList(body[key]));
+  const length = lists.reduce((max, list) => Math.max(max, list.length), 0);
+  const rows = [];
+  for (let i = 0; i < length; i++) {
+    const row = {};
+    keys.forEach((key, index) => { row[key] = lists[index][i] ?? ""; });
+    rows.push(row);
+  }
+  return rows;
+}
+
+function checkboxValue(body, key) {
+  const value = body[key];
+  return value === "1" || value === "on" || value === true;
+}
+
+function textValue(body, key, max = 200) {
+  return String(body[key] ?? "").trim().slice(0, max);
+}
+
+function numberValue(body, key, fallback) {
+  const raw = body[key];
+  if (raw === undefined || raw === null || raw === "") return fallback;
+  const num = Number(raw);
+  return Number.isFinite(num) ? num : fallback;
+}
+
+function settingsView(res, template, data = {}) {
+  return view(res, template, {
+    theme: getThemeConfig(),
+    settings: allSettings(),
+    paletteLabels: PALETTE_LABELS,
+    sidebarCards: SIDEBAR_CARDS,
+    ...data,
+  });
+}
+
+function saveThemeGroups(req, res, groups, redirectTo, successMessage = "已保存，前台已生效") {
+  try {
+    const before = getThemeConfig();
+    const after = saveThemeConfigPatch(groups);
+    for (const group of Object.keys(groups)) {
+      audit("theme_config_updated", {
+        userId: req.user.id, targetType: "theme_config", targetId: group,
+        detail: diffSummary(before[group], after[group]), ipHash: ipHash(req),
+      });
+    }
+    if (Object.prototype.hasOwnProperty.call(groups, "widgets")) clearWeatherCache();
+    if (Object.prototype.hasOwnProperty.call(groups, "stats")) {
+      try { pruneVisitorDays(after.stats.retention_days); } catch { /* ignore */ }
+    }
+    return res.redirect(`${redirectTo}?ok=${encodeURIComponent(successMessage)}`);
+  } catch (err) {
+    return res.redirect(`${redirectTo}?err=${encodeURIComponent(err.message || "保存失败")}`);
+  }
+}
+
 router.get("/settings", (req, res) => {
   const { err, ok } = flash(req);
-  view(res, "settings", {
-    title: "站点设置", settings: allSettings(), navItems: navItems(), navJson: JSON.stringify(navItems(), null, 2), err, ok, section: "settings",
+  settingsView(res, "settings", { title: "站点设置", err, ok, section: "settings" });
+});
+
+router.get("/settings/home", (req, res) => {
+  const { err, ok } = flash(req);
+  settingsView(res, "settings-home", { title: "首页设置", err, ok, section: "settings" });
+});
+
+router.get("/settings/sidebar", (req, res) => {
+  const { err, ok } = flash(req);
+  settingsView(res, "settings-sidebar", { title: "侧栏与组件", err, ok, section: "settings" });
+});
+
+router.get("/settings/post", (req, res) => {
+  const { err, ok } = flash(req);
+  settingsView(res, "settings-post", { title: "阅读页设置", err, ok, section: "settings" });
+});
+
+router.get("/settings/pages", (req, res) => {
+  const { err, ok } = flash(req);
+  settingsView(res, "settings-pages", { title: "页面与页脚", navItems: navItems(), err, ok, section: "settings" });
+});
+
+router.get("/settings/appearance", (req, res) => {
+  const { err, ok } = flash(req);
+  settingsView(res, "settings-appearance", { title: "外观设置", err, ok, section: "settings" });
+});
+
+router.get("/settings/stats", (req, res) => {
+  const { err, ok } = flash(req);
+  settingsView(res, "settings-stats", { title: "统计设置", err, ok, section: "settings" });
+});
+
+router.get("/settings/advanced", (req, res) => {
+  const { err, ok } = flash(req);
+  settingsView(res, "settings-advanced", {
+    title: "高级配置", configJson: JSON.stringify(getThemeConfig(), null, 2), err, ok, section: "settings",
   });
 });
 
+router.get("/settings/advanced/export", (req, res) => {
+  audit("theme_config_exported", { userId: req.user.id, targetType: "theme_config", detail: "export", ipHash: ipHash(req) });
+  res.setHeader("Content-Disposition", 'attachment; filename="audience-theme-config.json"');
+  res.type("application/json").send(JSON.stringify(getThemeConfig(), null, 2));
+});
+
+router.post("/settings/advanced/import", (req, res) => {
+  let parsed;
+  try {
+    parsed = JSON.parse(String(req.body.config_json || ""));
+  } catch {
+    return res.redirect(`/admin/settings/advanced?err=${encodeURIComponent("配置 JSON 解析失败，请检查格式")}`);
+  }
+  try {
+    replaceThemeConfig(parsed);
+    clearWeatherCache();
+    audit("theme_config_imported", { userId: req.user.id, targetType: "theme_config", detail: "import", ipHash: ipHash(req) });
+    return res.redirect(`/admin/settings/advanced?ok=${encodeURIComponent("配置已导入并生效")}`);
+  } catch (err) {
+    return res.redirect(`/admin/settings/advanced?err=${encodeURIComponent(`导入失败：${err.message}`)}`);
+  }
+});
+
+router.post("/settings/advanced/reset", (req, res) => {
+  resetThemeConfig();
+  clearWeatherCache();
+  audit("theme_config_reset", { userId: req.user.id, targetType: "theme_config", detail: "reset", ipHash: ipHash(req) });
+  res.redirect(`/admin/settings/advanced?ok=${encodeURIComponent("已恢复默认配置")}`);
+});
+
 router.post("/settings", (req, res) => {
-  const keys = ["title", "subtitle", "description", "author", "avatar", "share_image", "favicon", "icp", "police_icp", "police_icp_url", "footer_note", "comment_intro", "hero_label", "hero_title", "hero_text", "music_playlist"];
+  const keys = ["title", "subtitle", "description", "author", "avatar", "share_image", "favicon", "icp", "police_icp", "police_icp_url", "footer_note"];
   for (const key of keys) {
     if (req.body[key] !== undefined) setSetting(key, String(req.body[key]).trim().slice(0, 500));
   }
-  let navRaw = req.body.nav;
-  if (navRaw === undefined && req.body.nav_label !== undefined) {
-    const labels = [].concat(req.body.nav_label || []);
-    const urls = [].concat(req.body.nav_url || []);
-    const nav = labels.map((label, index) => ({
-      label: String(label || "").trim().slice(0, 40),
-      url: String(urls[index] || "").trim().slice(0, 300),
-    })).filter((item) => item.label || item.url);
-    if (nav.some((item) => !item.label || !item.url || !/^(\/|https?:\/\/)/.test(item.url))) {
-      return res.redirect(`/admin/settings?err=${encodeURIComponent("导航项需要填写标签和以 / 或 http(s):// 开头的地址")}`);
-    }
-    navRaw = JSON.stringify(nav);
-  }
-  if (navRaw !== undefined) {
-    try {
-      const nav = JSON.parse(navRaw);
-      if (!Array.isArray(nav) || nav.some((n) => !n || !n.label || !n.url)) throw new Error("导航格式不正确");
-      setSetting("nav", JSON.stringify(nav));
-    } catch (err) {
-      invalidateSettings();
-      return res.redirect(`/admin/settings?err=${encodeURIComponent(`导航错误：${err.message}`)}`);
-    }
-  }
-  setSetting("comments_enabled", req.body.comments_enabled === "1" ? "1" : "0");
   invalidateSettings();
-  audit("settings_updated", { userId: req.user.id, ipHash: ipHash(req) });
+  audit("settings_updated", { userId: req.user.id, targetType: "site", targetId: "basic", ipHash: ipHash(req) });
   res.redirect(`/admin/settings?ok=${encodeURIComponent("已保存，前台已生效")}`);
+});
+
+router.post("/settings/home", (req, res) => {
+  for (const key of ["hero_label", "hero_title", "hero_text"]) {
+    if (req.body[key] !== undefined) setSetting(key, String(req.body[key]).trim().slice(0, 500));
+  }
+  invalidateSettings();
+  const headings = {};
+  for (const key of ["featured", "auto_lead", "after_lead", "after_featured", "latest", "search", "all_link"]) {
+    headings[key] = textValue(req.body, `home_heading_${key}`, 40);
+  }
+  const cardFields = {};
+  for (const key of ["summary", "category", "reading_time", "views", "tags", "thumbnail", "work_meta"]) {
+    cardFields[key] = checkboxValue(req.body, `home_card_${key}`);
+  }
+  const patch = {
+    hero_visible: checkboxValue(req.body, "home_hero_visible"),
+    lead_mode: textValue(req.body, "home_lead_mode", 20),
+    per_page: numberValue(req.body, "home_per_page", 6),
+    columns_breakpoint: numberValue(req.body, "home_columns_breakpoint", 1280),
+    headings,
+    card_fields: cardFields,
+  };
+  saveThemeGroups(req, res, { home: patch }, "/admin/settings/home");
+});
+
+router.post("/settings/sidebar", (req, res) => {
+  const rows = zipRows(req.body, ["sidebar_card", "sidebar_visible"]);
+  const order = [];
+  const hidden = [];
+  for (const row of rows) {
+    const card = String(row.sidebar_card || "").trim();
+    if (!SIDEBAR_CARDS.includes(card) || order.includes(card)) continue;
+    order.push(card);
+    if (String(row.sidebar_visible) === "0") hidden.push(card);
+  }
+  const articleHidden = [];
+  for (const card of SIDEBAR_CARDS) {
+    if (!checkboxValue(req.body, `article_${card}`)) articleHidden.push(card);
+  }
+  const sidebar = {
+    order,
+    hidden,
+    article_hidden: articleHidden,
+    contacts_on_article: checkboxValue(req.body, "article_contacts"),
+    friends_limit: numberValue(req.body, "sidebar_friends_limit", 4),
+  };
+  const playlist = zipRows(req.body, ["music_title", "music_url", "music_cover"]).map((row) => ({
+    title: String(row.music_title || "").trim(),
+    url: String(row.music_url || "").trim(),
+    cover: String(row.music_cover || "").trim(),
+  })).filter((item) => item.title || item.url || item.cover);
+  const widgets = {
+    enabled: checkboxValue(req.body, "widgets_enabled"),
+    show_clock: checkboxValue(req.body, "widgets_show_clock"),
+    clock_format: textValue(req.body, "widgets_clock_format", 4) || "24",
+    show_date: checkboxValue(req.body, "widgets_show_date"),
+    weather_enabled: checkboxValue(req.body, "widgets_weather_enabled"),
+    weather_city: textValue(req.body, "widgets_weather_city", 20),
+    weather_lat: numberValue(req.body, "widgets_weather_lat", 30.5728),
+    weather_lon: numberValue(req.body, "widgets_weather_lon", 104.0668),
+    radio_enabled: checkboxValue(req.body, "widgets_radio_enabled"),
+    default_volume: numberValue(req.body, "widgets_default_volume", 0.6),
+    playlist,
+  };
+  saveThemeGroups(req, res, { sidebar, widgets }, "/admin/settings/sidebar");
+});
+
+router.post("/settings/post", (req, res) => {
+  if (req.body.comment_intro !== undefined) setSetting("comment_intro", String(req.body.comment_intro).trim().slice(0, 300));
+  setSetting("comments_enabled", checkboxValue(req.body, "comments_enabled") ? "1" : "0");
+  invalidateSettings();
+  const patch = {
+    cover_max_height: numberValue(req.body, "post_cover_max_height", 380),
+    toc_min_headings: numberValue(req.body, "post_toc_min_headings", 3),
+    floating_toc: checkboxValue(req.body, "post_floating_toc"),
+    related_count: numberValue(req.body, "post_related_count", 3),
+    reading_progress: checkboxValue(req.body, "post_reading_progress"),
+    back_to_top: checkboxValue(req.body, "post_back_to_top"),
+    code_copy: checkboxValue(req.body, "post_code_copy"),
+    lightbox: checkboxValue(req.body, "post_lightbox"),
+    show_views: checkboxValue(req.body, "post_show_views"),
+    show_updated: checkboxValue(req.body, "post_show_updated"),
+    show_comment_link: checkboxValue(req.body, "post_show_comment_link"),
+    comment_zero_label: textValue(req.body, "post_comment_zero_label", 20) || "参与讨论",
+    license_text: textValue(req.body, "post_license_text", 60),
+    license_url: textValue(req.body, "post_license_url", 500),
+  };
+  saveThemeGroups(req, res, { post: patch }, "/admin/settings/post");
+});
+
+router.post("/settings/pages", (req, res) => {
+  let nav;
+  try {
+    if (req.body.nav !== undefined) {
+      nav = JSON.parse(String(req.body.nav || "[]"));
+      if (!Array.isArray(nav) || nav.some((n) => !n || !n.label || !n.url)) throw new Error("导航格式不正确");
+    } else {
+      nav = zipRows(req.body, ["nav_label", "nav_url"]).map((row) => ({
+        label: String(row.nav_label || "").trim().slice(0, 40),
+        url: String(row.nav_url || "").trim().slice(0, 300),
+      })).filter((item) => item.label || item.url);
+      if (nav.some((item) => !item.label || !item.url || !/^(\/|https?:\/\/)/.test(item.url))) {
+        throw new Error("导航项需要填写标签和以 / 或 http(s):// 开头的地址");
+      }
+    }
+  } catch (err) {
+    return res.redirect(`/admin/settings/pages?err=${encodeURIComponent(err.message || "导航格式不正确")}`);
+  }
+  const pages = {
+    page_labels: {
+      about: textValue(req.body, "page_label_about", 40),
+      resource: textValue(req.body, "page_label_resource", 40),
+      link: textValue(req.body, "page_label_link", 40),
+    },
+    archive: {
+      eyebrow: textValue(req.body, "archive_eyebrow", 40),
+      title: textValue(req.body, "archive_title", 30),
+      meta: textValue(req.body, "archive_meta", 40),
+      months: checkboxValue(req.body, "archive_months"),
+    },
+    link: {
+      info_card: checkboxValue(req.body, "link_info_card"),
+      grid: checkboxValue(req.body, "link_grid"),
+    },
+    resource: { cards: checkboxValue(req.body, "resource_cards") },
+  };
+  const footer = {
+    show_stats: checkboxValue(req.body, "footer_show_stats"),
+    links: zipRows(req.body, ["footer_label", "footer_url", "footer_visible"]).map((row) => ({
+      label: String(row.footer_label || "").trim(),
+      url: String(row.footer_url || "").trim(),
+      visible: String(row.footer_visible) !== "0",
+    })).filter((item) => item.label || item.url),
+  };
+  try {
+    const before = getThemeConfig();
+    const after = saveThemeConfigPatch({ pages, footer });
+    audit("theme_config_updated", {
+      userId: req.user.id, targetType: "theme_config", targetId: "pages",
+      detail: diffSummary(before.pages, after.pages), ipHash: ipHash(req),
+    });
+    audit("theme_config_updated", {
+      userId: req.user.id, targetType: "theme_config", targetId: "footer",
+      detail: diffSummary(before.footer, after.footer), ipHash: ipHash(req),
+    });
+    setSetting("nav", JSON.stringify(nav));
+    invalidateSettings();
+    return res.redirect(`/admin/settings/pages?ok=${encodeURIComponent("已保存，前台已生效")}`);
+  } catch (err) {
+    return res.redirect(`/admin/settings/pages?err=${encodeURIComponent(err.message || "保存失败")}`);
+  }
+});
+
+router.post("/settings/appearance", (req, res) => {
+  const patch = {
+    palette: textValue(req.body, "appearance_palette", 20),
+    radius: numberValue(req.body, "appearance_radius", 12),
+    measure: numberValue(req.body, "appearance_measure", 720),
+    container_max: numberValue(req.body, "appearance_container_max", 1920),
+  };
+  saveThemeGroups(req, res, { appearance: patch }, "/admin/settings/appearance");
+});
+
+router.post("/settings/stats", (req, res) => {
+  const patch = {
+    enabled: checkboxValue(req.body, "stats_enabled"),
+    show_today: checkboxValue(req.body, "stats_show_today"),
+    retention_days: numberValue(req.body, "stats_retention_days", 180),
+  };
+  saveThemeGroups(req, res, { stats: patch }, "/admin/settings/stats");
 });
 
 /* ---------- 系统 ---------- */

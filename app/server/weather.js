@@ -1,9 +1,17 @@
 // 天气来自 Open-Meteo（主）与 wttr.in（回退）；进程内缓存 15 分钟，失败时返回上次结果
-const CITY = process.env.WEATHER_CITY || "成都";
-const LAT = Number(process.env.WEATHER_LAT || 30.5728);
-const LON = Number(process.env.WEATHER_LON || 104.0668);
+import { getThemeConfig } from "./theme-config.js";
+
 const TTL = 15 * 60 * 1000;
-let cache = { data: null, at: 0 };
+let cache = { data: null, at: 0, key: "" };
+
+function weatherConfig() {
+  const widgets = getThemeConfig().widgets;
+  return { city: widgets.weather_city, lat: widgets.weather_lat, lon: widgets.weather_lon };
+}
+
+export function clearWeatherCache() {
+  cache = { data: null, at: 0, key: "" };
+}
 
 const GROUPS = {
   0: ["clear", "晴"], 1: ["partly", "晴间多云"], 2: ["partly", "多云"], 3: ["cloudy", "阴"],
@@ -31,9 +39,9 @@ function wwo(code) {
   return ["cloudy", "多云"];
 }
 
-async function fetchOpenMeteo() {
+async function fetchOpenMeteo(cfg) {
   const params = new URLSearchParams({
-    latitude: String(LAT), longitude: String(LON),
+    latitude: String(cfg.lat), longitude: String(cfg.lon),
     current: "temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m",
     timezone: "Asia/Shanghai",
   });
@@ -47,7 +55,7 @@ async function fetchOpenMeteo() {
   if (!cur || cur.temperature_2m == null) throw new Error("open-meteo empty");
   const [group, text] = wmo(cur.weather_code);
   return {
-    city: CITY,
+    city: cfg.city,
     temp: Math.round(Number(cur.temperature_2m)),
     feels: Math.round(Number(cur.apparent_temperature)),
     humidity: Math.round(Number(cur.relative_humidity_2m)),
@@ -59,8 +67,8 @@ async function fetchOpenMeteo() {
   };
 }
 
-async function fetchWttr() {
-  const res = await fetch(`https://wttr.in/${encodeURIComponent(CITY)}?format=j1&lang=zh`, {
+async function fetchWttr(cfg) {
+  const res = await fetch(`https://wttr.in/${encodeURIComponent(cfg.city)}?format=j1&lang=zh`, {
     signal: AbortSignal.timeout(6000),
     headers: { "user-agent": "curl/8" },
   });
@@ -70,7 +78,7 @@ async function fetchWttr() {
   if (!cur || cur.temp_C == null) throw new Error("wttr empty");
   const [group, text] = wwo(cur.weatherCode);
   return {
-    city: CITY,
+    city: cfg.city,
     temp: Math.round(Number(cur.temp_C)),
     feels: Math.round(Number(cur.FeelsLikeC)),
     humidity: Math.round(Number(cur.humidity)),
@@ -83,12 +91,15 @@ async function fetchWttr() {
 }
 
 export async function getWeather() {
-  if (cache.data && Date.now() - cache.at < TTL) return { ...cache.data, cached: true };
+  const cfg = weatherConfig();
+  const key = `${cfg.city}|${cfg.lat}|${cfg.lon}`;
+  if (cache.data && cache.key === key && Date.now() - cache.at < TTL) return { ...cache.data, cached: true };
+  if (cache.key !== key) cache = { data: null, at: 0, key };
   let lastError = null;
   for (const fetcher of [fetchOpenMeteo, fetchWttr]) {
     try {
-      const data = await fetcher();
-      cache = { data, at: Date.now() };
+      const data = await fetcher(cfg);
+      cache = { data, at: Date.now(), key };
       return data;
     } catch (err) {
       lastError = err;
@@ -99,5 +110,6 @@ export async function getWeather() {
 }
 
 export function weatherDescriptor() {
-  return { city: CITY, lat: LAT, lon: LON };
+  const cfg = weatherConfig();
+  return { city: cfg.city, lat: cfg.lat, lon: cfg.lon };
 }

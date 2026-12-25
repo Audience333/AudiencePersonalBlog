@@ -1,0 +1,41 @@
+<%- include('partials/head') %>
+
+<div class="page-head">
+  <div><h1>高级配置</h1><p class="muted">导出、导入或恢复全站主题配置（首页、侧栏、组件、阅读页、页面页脚、外观、统计）。导入前会先校验全部字段。</p></div>
+</div>
+
+<%- include('partials/settings-tabs', { active: 'advanced' }) %>
+
+<section class="panel">
+  <h2 class="panel-title">导出当前配置</h2>
+  <p class="field-help">导出的 JSON 包含所有主题配置项，可用于备份或迁移到其他环境。</p>
+  <p><a class="button" href="/admin/settings/advanced/export">下载 JSON 配置文件</a></p>
+  <details class="advanced">
+    <summary>查看当前配置 JSON</summary>
+    <textarea class="code-input" rows="14" readonly spellcheck="false"><%= configJson %></textarea>
+  </details>
+</section>
+
+<section class="panel">
+  <h2 class="panel-title">导入配置</h2>
+  <form method="post" action="/admin/settings/advanced/import" data-confirm="导入后将覆盖当前主题配置，确认继续？">
+    <input type="hidden" name="_csrf" value="<%= csrf %>" />
+    <div class="field">
+      <label for="import-config">粘贴 JSON 配置</label>
+      <textarea id="import-config" name="config_json" rows="12" class="code-input" spellcheck="false" placeholder='{"home": {...}, "appearance": {...}}' required></textarea>
+      <p class="field-help">支持完整导出文件或部分分组 JSON；缺失字段使用默认值。校验失败不会修改当前配置。</p>
+    </div>
+    <button type="submit" class="button-primary">导入并生效</button>
+  </form>
+</section>
+
+<section class="panel danger-zone">
+  <h2 class="panel-title">恢复默认主题配置</h2>
+  <p class="field-help">只重置本页管理的主题配置；站点基础信息、文章、页面、友链、联系方式、导航与歌单内容不会删除（歌单属于主题配置，会被重置为空）。</p>
+  <form method="post" action="/admin/settings/advanced/reset" data-confirm="确认恢复默认主题配置？当前首页、侧栏、组件、阅读页、外观与统计设置会被重置。">
+    <input type="hidden" name="_csrf" value="<%= csrf %>" />
+    <button type="submit" class="button-danger">恢复默认主题配置</button>
+  </form>
+</section>
+
+<%- include('partials/foot') %>

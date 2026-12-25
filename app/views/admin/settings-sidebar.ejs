@@ -1,0 +1,127 @@
+<%
+  var cardLabels = { author: '作者卡（含联系方式）', ambient: '此刻卡片（时钟 / 天气 / 电台）', tags: '标签', friends: '友链' };
+  var orderedCards = theme.sidebar.order;
+%>
+<%- include('partials/head') %>
+
+<div class="page-head">
+  <div><h1>侧栏与组件</h1><p class="muted">侧栏卡片顺序、显隐、文章页侧栏、此刻卡片（时钟 / 天气 / 档案电台）与歌单。</p></div>
+</div>
+
+<%- include('partials/settings-tabs', { active: 'sidebar' }) %>
+
+<form method="post" action="/admin/settings/sidebar" class="settings-form">
+  <input type="hidden" name="_csrf" value="<%= csrf %>" />
+
+  <section class="panel">
+    <h2 class="panel-title">侧栏卡片顺序与显隐</h2>
+    <div class="repeater-rows" data-repeater="sidebar-rows">
+      <% orderedCards.forEach(function (key) { %>
+      <div class="repeater-row sidebar-order-row">
+        <input type="hidden" name="sidebar_card" value="<%= key %>" />
+        <span class="repeater-label"><%= cardLabels[key] || key %></span>
+        <div class="field">
+          <select name="sidebar_visible" aria-label="<%= cardLabels[key] %>显示状态">
+            <option value="1" <%= !theme.sidebar.hidden.includes(key) ? 'selected' : '' %>>显示</option>
+            <option value="0" <%= theme.sidebar.hidden.includes(key) ? 'selected' : '' %>>隐藏</option>
+          </select>
+        </div>
+        <div class="row-buttons">
+          <button type="button" class="icon-btn" data-move-up aria-label="上移" title="上移">↑</button>
+          <button type="button" class="icon-btn" data-move-down aria-label="下移" title="下移">↓</button>
+        </div>
+      </div>
+      <% }) %>
+    </div>
+    <p class="field-help">使用 ↑ ↓ 调整卡片顺序；在文章页（<code>/年/月/日/slug/</code>）会按下方的勾选显示。</p>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">文章页侧栏</h2>
+    <div class="checkbox-grid">
+      <% sidebarCards.forEach(function (key) { %>
+      <label><input type="checkbox" name="article_<%= key %>" value="1" <%= !theme.sidebar.article_hidden.includes(key) ? 'checked' : '' %> /> <%= cardLabels[key] || key %></label>
+      <% }) %>
+      <label><input type="checkbox" name="article_contacts" value="1" <%= theme.sidebar.contacts_on_article ? 'checked' : '' %> /> 作者卡内显示联系方式</label>
+    </div>
+    <div class="field narrow-field"><label for="s-friends-limit">侧栏友链显示数量（1–10）</label><input id="s-friends-limit" type="number" name="sidebar_friends_limit" min="1" max="10" value="<%= theme.sidebar.friends_limit %>" /></div>
+    <p class="field-help">移动端文章页只保留「此刻卡片」，其余侧栏卡片自动隐藏。</p>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">此刻卡片</h2>
+    <div class="check-row">
+      <label><input type="checkbox" name="widgets_enabled" value="1" <%= theme.widgets.enabled ? 'checked' : '' %> /> 启用此刻卡片</label>
+    </div>
+    <h3 class="sub-title">时钟</h3>
+    <div class="check-row">
+      <label><input type="checkbox" name="widgets_show_clock" value="1" <%= theme.widgets.show_clock ? 'checked' : '' %> /> 显示时钟</label>
+      <label><input type="checkbox" name="widgets_show_date" value="1" <%= theme.widgets.show_date ? 'checked' : '' %> /> 显示日期</label>
+      <label>制式
+        <select name="widgets_clock_format">
+          <option value="24" <%= theme.widgets.clock_format === '24' ? 'selected' : '' %>>24 小时制</option>
+          <option value="12" <%= theme.widgets.clock_format === '12' ? 'selected' : '' %>>12 小时制（AM/PM）</option>
+        </select>
+      </label>
+    </div>
+    <h3 class="sub-title">天气</h3>
+    <div class="check-row">
+      <label><input type="checkbox" name="widgets_weather_enabled" value="1" <%= theme.widgets.weather_enabled ? 'checked' : '' %> /> 显示天气</label>
+    </div>
+    <div class="form-grid three">
+      <div class="field"><label for="w-city">城市名称</label><input id="w-city" type="text" name="widgets_weather_city" value="<%= theme.widgets.weather_city %>" maxlength="20" required /></div>
+      <div class="field"><label for="w-lat">纬度（-90 到 90）</label><input id="w-lat" type="number" step="0.0001" min="-90" max="90" name="widgets_weather_lat" value="<%= theme.widgets.weather_lat %>" required /></div>
+      <div class="field"><label for="w-lon">经度（-180 到 180）</label><input id="w-lon" type="number" step="0.0001" min="-180" max="180" name="widgets_weather_lon" value="<%= theme.widgets.weather_lon %>" required /></div>
+    </div>
+    <p class="field-help">天气由服务端请求 Open-Meteo（失败时回退 wttr.in），缓存 15 分钟；修改城市或坐标后会自动重新获取。</p>
+    <h3 class="sub-title">档案电台</h3>
+    <div class="check-row">
+      <label><input type="checkbox" name="widgets_radio_enabled" value="1" <%= theme.widgets.radio_enabled ? 'checked' : '' %> /> 启用音乐播放器</label>
+    </div>
+    <div class="field narrow-field"><label for="w-volume">默认音量（0–1）</label><input id="w-volume" type="number" name="widgets_default_volume" min="0" max="1" step="0.05" value="<%= theme.widgets.default_volume %>" /></div>
+    <p class="field-help">歌单留空时使用内置 3 首浏览器实时合成的环境音乐（不需要音频文件）；填写自定义歌单后播放真实音频。</p>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">自定义歌单</h2>
+    <div class="repeater-rows" data-repeater="music-rows" id="music-rows">
+      <% (theme.widgets.playlist || []).forEach(function (track) { %>
+      <div class="repeater-row music-row">
+        <div class="field"><label>歌名<input type="text" name="music_title" value="<%= track.title %>" maxlength="80" placeholder="轻音乐" /></label></div>
+        <div class="field"><label>音频地址<input type="url" name="music_url" value="<%= track.url %>" maxlength="500" placeholder="https://… 或 /audio/…" /></label></div>
+        <div class="field"><label>封面（可选）<input type="text" name="music_cover" value="<%= track.cover || '' %>" maxlength="500" placeholder="https://…" /></label></div>
+        <div class="row-buttons">
+          <button type="button" class="icon-btn" data-preview-music aria-label="试听" title="试听">▶</button>
+          <button type="button" class="icon-btn" data-move-up aria-label="上移" title="上移">↑</button>
+          <button type="button" class="icon-btn" data-move-down aria-label="下移" title="下移">↓</button>
+          <button type="button" class="icon-btn danger" data-remove-row aria-label="删除" title="删除">×</button>
+        </div>
+        <audio class="music-preview" controls hidden></audio>
+      </div>
+      <% }) %>
+    </div>
+    <button type="button" class="button button-small" data-add-row="#music-rows" data-template="#music-row-template">+ 添加歌曲</button>
+    <p class="field-help">每首歌需要填写歌名和音频地址；音频地址需以 <code>https://</code> 或站内 <code>/</code> 开头。留空的行会被忽略。</p>
+    <template id="music-row-template">
+      <div class="repeater-row music-row">
+        <div class="field"><label>歌名<input type="text" name="music_title" value="" maxlength="80" placeholder="轻音乐" /></label></div>
+        <div class="field"><label>音频地址<input type="url" name="music_url" value="" maxlength="500" placeholder="https://… 或 /audio/…" /></label></div>
+        <div class="field"><label>封面（可选）<input type="text" name="music_cover" value="" maxlength="500" placeholder="https://…" /></label></div>
+        <div class="row-buttons">
+          <button type="button" class="icon-btn" data-preview-music aria-label="试听" title="试听">▶</button>
+          <button type="button" class="icon-btn" data-move-up aria-label="上移" title="上移">↑</button>
+          <button type="button" class="icon-btn" data-move-down aria-label="下移" title="下移">↓</button>
+          <button type="button" class="icon-btn danger" data-remove-row aria-label="删除" title="删除">×</button>
+        </div>
+        <audio class="music-preview" controls hidden></audio>
+      </div>
+    </template>
+  </section>
+
+  <div class="sticky-actions">
+    <button type="submit" class="button-primary">保存侧栏与组件</button>
+    <span class="muted">修改保存后立即生效；天气修改后自动清除缓存。</span>
+  </div>
+</form>
+
+<%- include('partials/foot') %>

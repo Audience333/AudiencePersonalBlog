@@ -8,6 +8,9 @@
   var ogImage = sharePath ? (/^https?:/.test(sharePath) ? sharePath : baseUrl + sharePath) : baseUrl + '/img/avatar.jpg';
   var ogImageAlt = postObj ? ((postObj.extra && postObj.extra.cover_alt) || postObj.title) : site.title;
   var bodyClass = typeof pageClass !== 'undefined' ? pageClass : '';
+  if (typeof theme !== 'undefined' && theme.home) bodyClass = (bodyClass + ' bp-' + theme.home.columns_breakpoint).trim();
+  var postCfg = (typeof theme !== 'undefined' && theme.post) ? theme.post : {};
+  var bodyStyle = typeof themeStyle !== 'undefined' && themeStyle ? themeStyle + ';--post-cover-max:' + (postCfg.cover_max_height || 380) + 'px' : '';
   var favicon = site.favicon || '/img/favicon.svg';
   var ldItems = [];
   if (postObj) {
@@ -72,14 +75,14 @@
   <link rel="alternate" type="application/atom+xml" title="<%- helpers.htmlAttr(site.title) %>" href="/atom.xml" />
   <link rel="alternate" type="application/rss+xml" title="<%- helpers.htmlAttr(site.title) %>" href="/rss2.xml" />
   <link rel="stylesheet" href="/fonts/misans.css?v=1.0.0" />
-  <link rel="stylesheet" href="/css/audience.css?v=4.1.0" />
-  <link rel="stylesheet" href="/css/site.css?v=4.1.0" />
+  <link rel="stylesheet" href="/css/audience.css?v=4.2.0" />
+  <link rel="stylesheet" href="/css/site.css?v=4.2.0" />
 </head>
-<body class="<%= bodyClass %>">
+<body class="<%= bodyClass %>" style="<%= bodyStyle %>" data-lightbox="<%= postCfg.lightbox === false ? '0' : '1' %>" data-progress="<%= postCfg.reading_progress === false ? '0' : '1' %>" data-back-top="<%= postCfg.back_to_top === false ? '0' : '1' %>" data-floating-toc="<%= postCfg.floating_toc === false ? '0' : '1' %>">
   <a class="skip-link" href="#main">跳到正文</a>
   <div class="container">
     <%- include('site-header') %>
-    <div class="layout">
+    <div class="layout<%= (typeof sidebarPlan !== 'undefined' && sidebarPlan.cards.length === 0) ? ' no-sidebar' : '' %>">
       <%- include('site-sidebar') %>
       <main class="main" id="main">
         <% if (typeof preview !== 'undefined' && preview) { %>

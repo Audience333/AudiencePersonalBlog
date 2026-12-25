@@ -90,15 +90,18 @@ function escapeAttr(value) {
     .replace(/>/g, "&gt;");
 }
 
-function enhanceCodeBlocks(html) {
+function enhanceCodeBlocks(html, enableCopy = true) {
   return html.replace(/<pre><code(?:\s+class="([^"]*)")?>([\s\S]*?)<\/code><\/pre>/g, (whole, className, code) => {
     const classes = String(className || "");
     const langMatch = classes.match(/language-([A-Za-z0-9_+#.-]+)/);
     const lang = langMatch ? langMatch[1] : "";
     const label = lang ? (CODE_LABELS[lang.toLowerCase()] || lang) : "代码";
     const classAttr = classes ? ` class="${escapeAttr(classes)}"` : "";
+    const copyButton = enableCopy
+      ? '<button type="button" class="code-copy" data-copy-code aria-label="复制代码">复制</button>'
+      : "";
     return `<div class="code-block">
-  <div class="code-head"><span class="code-lang">${escapeAttr(label)}</span><button type="button" class="code-copy" data-copy-code aria-label="复制代码">复制</button></div>
+  <div class="code-head"><span class="code-lang">${escapeAttr(label)}</span>${copyButton}</div>
   <pre><code${classAttr}>${code}</code></pre>
 </div>`;
   });
@@ -185,7 +188,7 @@ export function renderMarkdown(markdown, options = {}) {
 
   html = sanitizeHtml(html, buildSanitizeOptions(!!options.relMe));
   const stats = textStats(html);
-  html = enhanceCodeBlocks(html);
+  html = enhanceCodeBlocks(html, options.codeCopy !== false);
   html = enhanceImages(html);
   return { html, toc, text: stats.text, words: stats.words, minutes: stats.minutes };
 }

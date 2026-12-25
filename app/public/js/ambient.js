@@ -8,6 +8,8 @@
   var WEEKDAYS = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
   var timeEl = root.querySelector(".js-clock-time");
   var dateEl = root.querySelector(".js-clock-date");
+  var clockFormat = root.getAttribute("data-clock-format") === "12" ? "12" : "24";
+  var showDate = root.getAttribute("data-show-date") !== "0";
 
   function pad2(value) {
     return String(value).padStart(2, "0");
@@ -15,8 +17,15 @@
 
   function updateClock() {
     var now = new Date();
-    if (timeEl) timeEl.textContent = pad2(now.getHours()) + ":" + pad2(now.getMinutes());
-    if (dateEl) dateEl.textContent = (now.getMonth() + 1) + "月" + now.getDate() + "日 " + WEEKDAYS[now.getDay()];
+    if (timeEl) {
+      if (clockFormat === "12") {
+        var h12 = now.getHours() % 12 || 12;
+        timeEl.textContent = h12 + ":" + pad2(now.getMinutes()) + (now.getHours() < 12 ? " AM" : " PM");
+      } else {
+        timeEl.textContent = pad2(now.getHours()) + ":" + pad2(now.getMinutes());
+      }
+    }
+    if (showDate && dateEl) dateEl.textContent = (now.getMonth() + 1) + "月" + now.getDate() + "日 " + WEEKDAYS[now.getDay()];
   }
   updateClock();
   window.setInterval(updateClock, 10000);
@@ -75,8 +84,11 @@
         }
       });
   }
-  loadWeather();
-  window.setInterval(loadWeather, 15 * 60 * 1000);
+  var weatherEnabled = root.getAttribute("data-weather-enabled") !== "0";
+  if (weatherEnabled && weatherIconEl) {
+    loadWeather();
+    window.setInterval(loadWeather, 15 * 60 * 1000);
+  }
 
   /* ---------- 档案电台 ---------- */
   var playlist = [];
@@ -97,7 +109,8 @@
     var savedIndex = Number(window.localStorage.getItem("audience:player-track"));
     if (Number.isInteger(savedIndex) && savedIndex >= 0 && savedIndex < tracks.length) index = savedIndex;
   } catch (e) { /* ignore */ }
-  var volume = 0.6;
+  var defaultVolumeAttr = parseFloat(root.getAttribute("data-default-volume"));
+  var volume = Number.isFinite(defaultVolumeAttr) ? Math.min(1, Math.max(0, defaultVolumeAttr)) : 0.6;
   try {
     var savedVolume = parseFloat(window.localStorage.getItem("audience:player-volume"));
     if (!isNaN(savedVolume)) volume = Math.min(1, Math.max(0, savedVolume));
@@ -114,6 +127,7 @@
   var ICON_PLAY = '<svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5l7 4.5-7 4.5z" fill="currentColor"/></svg>';
   var ICON_PAUSE = '<svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><rect x="2.2" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/><rect x="7.2" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/></svg>';
   var isPlaying = false;
+  if (root.getAttribute("data-radio-enabled") === "0" || !toggleBtn) return;
 
   function storageSet(key, value) {
     try { window.localStorage.setItem(key, String(value)); } catch (e) { /* ignore */ }

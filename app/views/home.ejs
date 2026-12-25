@@ -1,17 +1,20 @@
 <%- include('partials/site-head', { pageClass: 'page-home' }) %>
 
+<% var H = theme.home.headings; %>
+<% if (theme.home.hero_visible) { %>
 <section class="card hero">
   <p class="hero-label">ARCHIVE · <%= site.author %></p>
   <h1 class="hero-title"><%- helpers.htmlText(site.hero_title || site.title) %></h1>
   <p class="hero-meta"><span><%= site.subtitle %></span></p>
   <p class="hero-excerpt"><%= site.hero_text || site.description %></p>
 </section>
+<% } %>
 
 <% if (lead) { %>
 <section class="post-group">
   <h2 class="group-title">
-    <span><%= leadIsFeatured ? '精选' : '最新' %></span>
-    <% if (!searchQuery) { %><a class="group-more" href="/archives/">全部文章 →</a><% } %>
+    <span><%= leadIsFeatured ? H.featured : H.auto_lead %></span>
+    <% if (!searchQuery) { %><a class="group-more" href="/archives/"><%= H.all_link %></a><% } %>
   </h2>
   <article class="card featured-card lead-card">
     <% if (lead.thumb) { %>
@@ -23,7 +26,7 @@
       <time datetime="<%= lead.published_at %>"><%= helpers.formatDate(lead.published_at) %></time>
       <% if (lead.category_name) { %><span aria-hidden="true">·</span><a class="meta-category" href="/categories/<%= encodeURIComponent(lead.category_slug) %>/"><%= lead.category_name %></a><% } %>
       <% if (lead.reading_minutes) { %><span aria-hidden="true">·</span><span>约 <%= lead.reading_minutes %> 分钟</span><% } %>
-      <% if (lead.views) { %><span aria-hidden="true">·</span><span>阅读 <%= helpers.formatNumber(lead.views) %></span><% } %>
+      <% if (theme.stats.enabled && theme.post.show_views && lead.views) { %><span aria-hidden="true">·</span><span>阅读 <%= helpers.formatNumber(lead.views) %></span><% } %>
     </p>
     <% if (lead.summary) { %><p class="featured-summary"><%= lead.summary %></p><% } %>
     <p class="featured-more"><a href="<%= lead.href %>">阅读全文 →</a></p>
@@ -33,8 +36,8 @@
 
 <section class="post-group">
   <h2 class="group-title">
-    <span><%= searchQuery ? '检索结果' : (lead ? (leadIsFeatured ? '最新文章' : '更多文章') : '最新文章') %></span>
-    <% if (!searchQuery && lead && leadIsFeatured) { %><a class="group-more" href="/archives/">全部文章 →</a><% } %>
+    <span><%= searchQuery ? H.search : (lead ? (leadIsFeatured ? H.after_featured : H.after_lead) : H.latest) %></span>
+    <% if (!searchQuery && lead && leadIsFeatured) { %><a class="group-more" href="/archives/"><%= H.all_link %></a><% } %>
   </h2>
   <% if (!posts.length) { %>
   <p class="empty-state"><%= searchQuery ? '没有找到匹配的内容。' : '还没有更多文章。' %></p>

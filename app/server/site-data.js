@@ -5,6 +5,7 @@ import { allContacts, categoriesWithCounts, groupedLinks, tagsWithCounts } from 
 import { avatarUrlFor } from "./avatar.js";
 import { responsiveInfo } from "./media.js";
 import { getSiteStats } from "./stats.js";
+import { getThemeConfig, themeVars } from "./theme-config.js";
 import {
   dateParts, datetimeLocalValue, formatArchiveId, formatDate, isHttpUrl, maskEmail,
   policeBeianUrl, postPath, categoryPath, tagPath,
@@ -66,23 +67,43 @@ function imgAttrs(url, opts = {}) {
   return attrs.join(" ");
 }
 
+export function computeSidebarPlan(path, theme, sidebar) {
+  const current = String(path || "/");
+  const isArticle = /^\/\d{4}\/\d{2}\/\d{2}\//.test(current);
+  let decoded = current;
+  try { decoded = decodeURIComponent(current); } catch { /* keep raw */ }
+  const hideAuthor = decoded.indexOf("/about") === 0;
+  const cards = [];
+  for (const key of theme.sidebar.order) {
+    if (theme.sidebar.hidden.includes(key)) continue;
+    if (isArticle && theme.sidebar.article_hidden.includes(key)) continue;
+    if (key === "author" && hideAuthor) continue;
+    if (key === "ambient" && (!theme.widgets.enabled || (!theme.widgets.show_clock && !theme.widgets.weather_enabled && !theme.widgets.radio_enabled))) continue;
+    if (key === "tags" && !sidebar.tags.length) continue;
+    if (key === "friends" && (decoded.indexOf("/link") === 0 || !sidebar.links.length)) continue;
+    cards.push(key);
+  }
+  const contacts = cards.includes("author") && sidebar.contacts.length > 0 && (!isArticle || theme.sidebar.contacts_on_article);
+  return { isArticle, cards, contacts, friends: sidebar.links.slice(0, theme.sidebar.friends_limit) };
+}
+
 export function siteLocals(req, res, next) {
   const site = allSettings();
+  const theme = getThemeConfig();
   const categories = categoriesWithCounts();
   const tags = tagsWithCounts();
   const contacts = allContacts();
   const links = groupedLinks().flatMap((g) => g.links).slice(0, 4);
+  const sidebar = { categories, tags, contacts, links };
   res.locals.site = site;
+  res.locals.theme = theme;
   res.locals.siteUrl = config.siteUrl;
   res.locals.nav = navItems(site);
   res.locals.siteStats = getSiteStats();
-  res.locals.musicTracks = parsePlaylist(site.music_playlist);
-  res.locals.sidebar = {
-    categories,
-    tags,
-    contacts,
-    links,
-  };
+  res.locals.musicTracks = theme.widgets.playlist;
+  res.locals.themeStyle = themeVars(theme.appearance);
+  res.locals.sidebar = sidebar;
+  res.locals.sidebarPlan = computeSidebarPlan(req.path, theme, sidebar);
   res.locals.year = Number(dateParts(new Date().toISOString()).year);
   res.locals.currentPath = req.path;
   res.locals.helpers = {

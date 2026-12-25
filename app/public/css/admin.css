@@ -156,7 +156,7 @@ button:disabled { opacity: 0.55; cursor: progress; }
 /* 表单 */
 .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 13px; }
 .field label { font-size: 12.5px; color: var(--text-3); font-weight: 500; }
-input[type="text"], input[type="url"], input[type="email"], input[type="password"], input[type="date"], input[type="datetime-local"], input[type="search"], select, textarea {
+input[type="text"], input[type="url"], input[type="email"], input[type="password"], input[type="date"], input[type="datetime-local"], input[type="search"], input[type="number"], select, textarea {
   width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm);
   background: #fff; color: var(--text-1); font: inherit; font-size: 14px;
 }
@@ -335,6 +335,30 @@ input[readonly] { background: var(--surface-soft); color: var(--text-3); }
 .email-reveal summary { cursor: pointer; color: var(--accent); font-size: 12px; }
 .email-reveal code { display: inline-block; margin-top: 4px; }
 
+/* 1.3 站点设置分页签、可重复行与配置表单 */
+.settings-tabs { display: flex; flex-wrap: wrap; gap: 4px; width: fit-content; max-width: 100%; margin: 0 0 16px; padding: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+.settings-tabs a { padding: 6px 12px; border-radius: 7px; font-size: 12.5px; color: var(--text-3); text-decoration: none; white-space: nowrap; }
+.settings-tabs a:hover { color: var(--text-1); background: var(--surface-soft); }
+.settings-tabs a.is-active { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+.form-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.narrow-field { max-width: 380px; }
+.sub-title { margin: 16px 0 6px; color: var(--text-3); font-size: 12px; font-weight: 600; letter-spacing: 0.3px; }
+.repeater-rows { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.repeater-row { display: grid; gap: 8px; align-items: end; padding: 10px; border: 1px solid var(--border-soft); border-radius: 8px; background: var(--surface-soft); }
+.repeater-row .field { margin-bottom: 0; }
+.sidebar-order-row { grid-template-columns: minmax(0, 1fr) 110px auto; align-items: center; }
+.nav-row { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; }
+.footer-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) 96px auto; }
+.music-row { grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr) minmax(0, 1.4fr) auto; }
+.music-row .music-preview { grid-column: 1 / -1; width: 100%; height: 34px; }
+.repeater-label { color: var(--text-1); font-size: 13px; font-weight: 500; }
+.row-buttons { display: flex; align-items: center; gap: 4px; }
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 34px; padding: 0; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); color: var(--text-3); font: inherit; font-size: 14px; line-height: 1; cursor: pointer; }
+.icon-btn:hover { color: var(--accent); border-color: var(--accent); }
+.icon-btn.danger:hover { color: var(--danger); border-color: var(--danger); }
+.check-row label select { width: auto; padding: 5px 8px; font-size: 12.5px; }
+.check-row label { gap: 6px; }
+
 /* 响应式 */
 @media (max-width: 1180px) {
   .editor-layout { grid-template-columns: minmax(0, 1fr) 300px; }
@@ -367,7 +391,10 @@ input[readonly] { background: var(--surface-soft); color: var(--text-3); }
   .table th, .table td { padding: 8px 9px; }
   .row-actions { gap: 4px 8px; }
   .media-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
-  .nav-row { grid-template-columns: minmax(0, 1fr); align-items: stretch; }
+  .nav-row, .footer-row, .music-row, .sidebar-order-row { grid-template-columns: minmax(0, 1fr); align-items: stretch; }
+  .row-buttons { justify-content: flex-end; }
+  .form-grid.three { grid-template-columns: minmax(0, 1fr); }
+  .settings-tabs { flex-wrap: nowrap; overflow-x: auto; width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }

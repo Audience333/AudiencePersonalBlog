@@ -11,6 +11,8 @@ import { siteLocals } from "./server/site-data.js";
 import adminRouter from "./server/routes/admin.js";
 import siteRouter from "./server/routes/site.js";
 import { publishScheduled } from "./server/content.js";
+import { pruneVisitorDays } from "./server/stats.js";
+import { getThemeConfig } from "./server/theme-config.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -127,6 +129,17 @@ sessionTimer.unref();
 
 const scheduleTimer = setInterval(scheduledTick, 60 * 1000);
 scheduleTimer.unref();
+
+function statsTick() {
+  try {
+    pruneVisitorDays(getThemeConfig().stats.retention_days);
+  } catch (err) {
+    console.error("[stats-cleanup]", err.message);
+  }
+}
+statsTick();
+const statsTimer = setInterval(statsTick, 6 * 60 * 60 * 1000);
+statsTimer.unref();
 
 function shutdown(signal) {
   console.log(`[shutdown] ${signal}`);

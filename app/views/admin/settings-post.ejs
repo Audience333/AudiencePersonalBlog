@@ -1,0 +1,55 @@
+<%- include('partials/head') %>
+
+<div class="page-head">
+  <div><h1>阅读页设置</h1><p class="muted">文章页封面、目录、相关阅读、组件开关、版权说明与评论入口。</p></div>
+</div>
+
+<%- include('partials/settings-tabs', { active: 'post' }) %>
+
+<form method="post" action="/admin/settings/post" class="settings-form">
+  <input type="hidden" name="_csrf" value="<%= csrf %>" />
+
+  <section class="panel">
+    <h2 class="panel-title">版式与目录</h2>
+    <div class="form-grid three">
+      <div class="field"><label for="p-cover-height">封面最大高度（200–700px）</label><input id="p-cover-height" type="number" name="post_cover_max_height" min="200" max="700" value="<%= theme.post.cover_max_height %>" /></div>
+      <div class="field"><label for="p-toc-threshold">目录显示阈值（H2/H3 数量，0 关闭）</label><input id="p-toc-threshold" type="number" name="post_toc_min_headings" min="0" max="12" value="<%= theme.post.toc_min_headings %>" /></div>
+      <div class="field"><label for="p-related-count">相关阅读数量（0–6）</label><input id="p-related-count" type="number" name="post_related_count" min="0" max="6" value="<%= theme.post.related_count %>" /></div>
+    </div>
+    <div class="checkbox-grid">
+      <label><input type="checkbox" name="post_floating_toc" value="1" <%= theme.post.floating_toc ? 'checked' : '' %> /> 显示浮动目录按钮</label>
+      <label><input type="checkbox" name="post_reading_progress" value="1" <%= theme.post.reading_progress ? 'checked' : '' %> /> 阅读进度条</label>
+      <label><input type="checkbox" name="post_back_to_top" value="1" <%= theme.post.back_to_top ? 'checked' : '' %> /> 回到顶部按钮</label>
+      <label><input type="checkbox" name="post_lightbox" value="1" <%= theme.post.lightbox ? 'checked' : '' %> /> 图片点击放大（灯箱）</label>
+      <label><input type="checkbox" name="post_code_copy" value="1" <%= theme.post.code_copy ? 'checked' : '' %> /> 代码块复制按钮</label>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">文章元信息</h2>
+    <div class="checkbox-grid">
+      <label><input type="checkbox" name="post_show_views" value="1" <%= theme.post.show_views ? 'checked' : '' %> /> 显示阅读量</label>
+      <label><input type="checkbox" name="post_show_updated" value="1" <%= theme.post.show_updated ? 'checked' : '' %> /> 显示更新日期</label>
+      <label><input type="checkbox" name="post_show_comment_link" value="1" <%= theme.post.show_comment_link ? 'checked' : '' %> /> 显示评论入口</label>
+    </div>
+    <div class="form-grid">
+      <div class="field"><label for="p-zero-label">暂无评论时的入口文案</label><input id="p-zero-label" type="text" name="post_comment_zero_label" value="<%= theme.post.comment_zero_label %>" maxlength="20" /></div>
+      <div class="field"><label for="p-license-text">版权协议名称</label><input id="p-license-text" type="text" name="post_license_text" value="<%= theme.post.license_text %>" maxlength="60" placeholder="留空隐藏版权行" /></div>
+    </div>
+    <div class="field"><label for="p-license-url">版权协议链接</label><input id="p-license-url" type="url" name="post_license_url" value="<%= theme.post.license_url %>" maxlength="500" placeholder="https://creativecommons.org/…" /></div>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">评论</h2>
+    <div class="check-row"><label><input type="checkbox" name="comments_enabled" value="1" <%= settings.comments_enabled === '1' ? 'checked' : '' %> /> 允许访客评论</label></div>
+    <div class="field"><label for="s-comment-intro">评论说明</label><textarea id="s-comment-intro" name="comment_intro" rows="2" maxlength="300"><%= settings.comment_intro %></textarea></div>
+    <p class="field-help">评论提交后立即公开；如需外部实时提醒，可在服务器 .env 配置 COMMENT_NOTIFY_URL（可选 Webhook）。</p>
+  </section>
+
+  <div class="sticky-actions">
+    <button type="submit" class="button-primary">保存阅读页设置</button>
+    <span class="muted">修改保存后立即生效。</span>
+  </div>
+</form>
+
+<%- include('partials/foot') %>

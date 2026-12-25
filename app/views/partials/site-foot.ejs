@@ -3,9 +3,9 @@
     <footer class="site-footer">
       <p class="footer-line">
         <span>© <%= year %> <%= site.author %></span>
-        <% if (siteStats) { %>
+        <% if (theme.footer.show_stats && theme.stats.enabled && siteStats) { %>
         <span class="footer-sep" aria-hidden="true">·</span>
-        <span class="footer-views" title="今日 <%= siteStats.todayViews %> 次浏览 · <%= siteStats.todayVisitors %> 位访客">浏览 <%= helpers.formatNumber(siteStats.totalViews) %></span>
+        <span class="footer-views"<% if (theme.stats.show_today) { %> title="今日 <%= siteStats.todayViews %> 次浏览 · <%= siteStats.todayVisitors %> 位访客"<% } %>>浏览 <%= helpers.formatNumber(siteStats.totalViews) %></span>
         <% } %>
         <% if (site.icp) { %>
         <span class="footer-sep" aria-hidden="true">·</span>
@@ -21,14 +21,10 @@
           <span><%= site.police_icp %></span>
         </a>
         <% } %>
+        <% (theme.footer.links || []).forEach(function (link) { if (!link.visible) return; %>
         <span class="footer-sep" aria-hidden="true">·</span>
-        <a href="/archives/">归档</a>
-        <span class="footer-sep" aria-hidden="true">·</span>
-        <a href="/link/">友链</a>
-        <span class="footer-sep" aria-hidden="true">·</span>
-        <a href="/random/">随机一篇</a>
-        <span class="footer-sep" aria-hidden="true">·</span>
-        <a href="/atom.xml">RSS</a>
+        <a href="<%= link.url %>"<% if (/^https?:/i.test(link.url)) { %> target="_blank" rel="noopener noreferrer"<% } %>><%= link.label %></a>
+        <% }) %>
       </p>
       <p class="footer-sub"><%= site.footer_note %></p>
     </footer>
@@ -58,7 +54,7 @@
   </div>
 
   <script src="/js/audience.js?v=4.0.0" data-search-index="/search.xml" defer></script>
-  <script src="/js/site.js?v=4.1.0" defer></script>
-  <script src="/js/ambient.js?v=1.0.0" defer></script>
+  <script src="/js/site.js?v=4.2.0" defer></script>
+  <script src="/js/ambient.js?v=4.2.0" defer></script>
 </body>
 </html>

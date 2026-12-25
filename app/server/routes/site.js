@@ -55,13 +55,17 @@ router.use((req, res, next) => {
   res.on("finish", () => {
     if (res.statusCode !== 200) return;
     if (!String(res.getHeader("Content-Type") || "").includes("text/html")) return;
+    const theme = res.locals.theme;
+    if (theme && !theme.stats.enabled) return;
     try { recordSiteView(req); } catch (err) { console.error("[stats]", err.message); }
   });
   next();
 });
 
 function renderHome(req, res, page = 1) {
-  const perPage = 6;
+  const theme = res.locals.theme;
+  const cfg = theme.home;
+  const perPage = cfg.per_page;
   const query = String(req.query.q || "").trim();
   const isSearch = !!query;
   const featured = featuredPost();
@@ -69,12 +73,16 @@ function renderHome(req, res, page = 1) {
   let posts = result.posts;
   let lead = null;
   let leadIsFeatured = false;
-  if (!isSearch) {
-    if (page === 1 && featured) {
+  if (!isSearch && page === 1) {
+    if (cfg.lead_mode === "auto" && featured) {
       lead = featured;
       leadIsFeatured = true;
       posts = posts.filter((p) => p.id !== featured.id);
-    } else if (page === 1 && posts.length) {
+    } else if (cfg.lead_mode === "featured" && featured) {
+      lead = featured;
+      leadIsFeatured = true;
+      posts = posts.filter((p) => p.id !== featured.id);
+    } else if (cfg.lead_mode === "auto" && posts.length) {
       // 未手动设置精选时：最新一篇自动作为头条卡片，不显示“精选”标签
       lead = posts[0];
       posts = posts.slice(1);
@@ -95,9 +103,10 @@ function renderHome(req, res, page = 1) {
 }
 
 function renderPost(req, res, post, extra = {}) {
-  const rendered = extra.rendered || renderMarkdown(post.body, { title: post.title });
+  const cfg = res.locals.theme.post;
+  const rendered = extra.rendered || renderMarkdown(post.body, { title: post.title, codeCopy: cfg.code_copy });
   const { prev, next: nextPost } = neighbors(post);
-  const showToc = rendered.toc.filter((t) => t.level <= 3).length >= 3;
+  const showToc = cfg.toc_min_headings > 0 && rendered.toc.filter((t) => t.level <= 3).length >= cfg.toc_min_headings;
   const commentsOn = post.allow_comments && allSettings().comments_enabled === "1";
   const status = extra.status || 200;
   res.status(status).render("post", {
@@ -108,7 +117,7 @@ function renderPost(req, res, post, extra = {}) {
     showToc,
     prev,
     nextPost,
-    related: relatedPosts(post, 3),
+    related: cfg.related_count > 0 ? relatedPosts(post, cfg.related_count) : [],
     comments: commentsOn ? commentsForPost(post.id) : [],
     commentCount: countComments(post.id),
     commentError: extra.commentError || "",
@@ -145,8 +154,10 @@ router.get("/:year(\\d{4})/:month(\\d{2})/:day(\\d{2})/:slug/", (req, res, next)
   if (expected.join("-") !== actual.join("-")) {
     return res.redirect(301, `/${actual.join("/")}/${post.slug}/`);
   }
-  recordPostView(post.id);
-  post.views = (post.views || 0) + 1;
+  if (res.locals.theme.stats.enabled) {
+    recordPostView(post.id);
+    post.views = (post.views || 0) + 1;
+  }
   renderPost(req, res, post);
 });
 

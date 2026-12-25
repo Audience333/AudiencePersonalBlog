@@ -869,24 +869,70 @@
     if (code) copy(code.textContent || "", "代码已复制");
   });
 
-  /* ---------- 站点设置：导航行编辑 ---------- */
-  var navRows = document.getElementById("nav-rows");
-  var addNavButton = document.getElementById("add-nav-row");
-  var navRowTemplate = document.getElementById("nav-row-template");
-  if (addNavButton && navRows && navRowTemplate) {
-    addNavButton.addEventListener("click", function () {
-      navRows.appendChild(navRowTemplate.content.cloneNode(true));
-      var rows = navRows.querySelectorAll(".nav-row");
-      var last = rows[rows.length - 1];
-      var firstInput = last ? last.querySelector("input") : null;
-      if (firstInput) firstInput.focus();
-    });
-  }
+  /* ---------- 站点设置：可重复行（导航 / 歌单 / 页脚链接） ---------- */
   document.addEventListener("click", function (event) {
-    var remove = event.target.closest ? event.target.closest("[data-remove-nav]") : null;
-    if (!remove || !navRows || !navRows.contains(remove)) return;
-    var row = remove.closest(".nav-row");
-    if (row) row.remove();
+    var target = event.target;
+    if (!target || !target.closest) return;
+    var addButton = target.closest("[data-add-row]");
+    if (addButton) {
+      var container = document.querySelector(addButton.getAttribute("data-add-row"));
+      var template = document.querySelector(addButton.getAttribute("data-template"));
+      if (container && template) {
+        container.appendChild(template.content.cloneNode(true));
+        var rows = container.querySelectorAll(".repeater-row");
+        var last = rows[rows.length - 1];
+        var firstInput = last ? last.querySelector("input, select") : null;
+        if (firstInput) firstInput.focus();
+      }
+      return;
+    }
+    var removeButton = target.closest("[data-remove-row]");
+    if (removeButton) {
+      var removable = removeButton.closest(".repeater-row");
+      if (removable) removable.remove();
+      return;
+    }
+    var upButton = target.closest("[data-move-up]");
+    if (upButton) {
+      var upRow = upButton.closest(".repeater-row");
+      if (upRow && upRow.previousElementSibling) upRow.parentNode.insertBefore(upRow, upRow.previousElementSibling);
+      return;
+    }
+    var downButton = target.closest("[data-move-down]");
+    if (downButton) {
+      var downRow = downButton.closest(".repeater-row");
+      if (downRow && downRow.nextElementSibling) downRow.parentNode.insertBefore(downRow.nextElementSibling, downRow);
+      return;
+    }
+    var previewButton = target.closest("[data-preview-music]");
+    if (previewButton) {
+      var row = previewButton.closest(".repeater-row");
+      if (!row) return;
+      var urlInput = row.querySelector('input[name="music_url"]');
+      var player = row.querySelector(".music-preview");
+      if (!urlInput || !player) return;
+      var url = urlInput.value.trim();
+      if (!url) {
+        toast("请先填写音频地址", "error");
+        return;
+      }
+      if (!player.hidden && player.getAttribute("data-src") === url) {
+        player.pause();
+        return;
+      }
+      document.querySelectorAll(".music-preview").forEach(function (other) {
+        if (other !== player) other.pause();
+      });
+      player.hidden = false;
+      if (player.getAttribute("data-src") !== url) {
+        player.setAttribute("data-src", url);
+        player.src = url;
+      }
+      var playPromise = player.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(function () { toast("无法播放，请检查音频地址", "error"); });
+      }
+    }
   });
 
   /* ---------- 站点设置：媒体库图片选择 ---------- */

@@ -44,3 +44,9 @@ export function getSiteStats() {
     todayVisitors: today.visitors,
   };
 }
+
+export function pruneVisitorDays(retentionDays = 180) {
+  const days = Math.max(7, Number(retentionDays) || 180);
+  const cutoff = statsDay(new Date(Date.now() - days * 86400000).toISOString());
+  return db.prepare("DELETE FROM visitor_days WHERE day < ?").run(cutoff).changes;
+}

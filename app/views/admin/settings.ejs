@@ -1,8 +1,10 @@
 <%- include('partials/head') %>
 
 <div class="page-head">
-  <div><h1>站点设置</h1><p class="muted">保存后立即生效，不需要构建或重启。</p></div>
+  <div><h1>站点设置</h1><p class="muted">基础信息保存后立即生效；其他模块请使用下方分类页签修改。</p></div>
 </div>
+
+<%- include('partials/settings-tabs', { active: 'basic' }) %>
 
 <form method="post" action="/admin/settings" class="settings-form">
   <input type="hidden" name="_csrf" value="<%= csrf %>" />
@@ -48,58 +50,11 @@
       <div class="field"><label for="s-police-url">公安备案链接（可选）</label><input id="s-police-url" type="text" name="police_icp_url" value="<%= settings.police_icp_url %>" placeholder="留空则根据备案号自动生成官方查询链接" maxlength="500" /></div>
       <div class="field"><label for="s-footer">页脚说明</label><input id="s-footer" type="text" name="footer_note" value="<%= settings.footer_note %>" maxlength="200" /></div>
     </div>
-    <p class="field-help">两个备案号可分别填写；留空的一项不在页脚显示。公安备案号会自动链接到公安部备案查询。</p>
-  </section>
-
-  <section class="panel">
-    <h2 class="panel-title">首页</h2>
-    <div class="form-grid">
-      <div class="field"><label for="s-hero-label">精选标签</label><input id="s-hero-label" type="text" name="hero_label" value="<%= settings.hero_label %>" maxlength="80" /></div>
-      <div class="field"><label for="s-hero-title">首页大标题</label><input id="s-hero-title" type="text" name="hero_title" value="<%= settings.hero_title %>" placeholder="留空使用站名" maxlength="120" /></div>
-    </div>
-    <div class="field"><label for="s-hero-text">首页说明</label><textarea id="s-hero-text" name="hero_text" rows="2" maxlength="500" placeholder="留空使用简介"><%= settings.hero_text %></textarea></div>
-  </section>
-
-  <section class="panel">
-    <h2 class="panel-title">导航</h2>
-    <div id="nav-rows" class="nav-rows">
-      <% navItems.forEach(function (item) { %>
-      <div class="nav-row">
-        <div class="field"><label>标签<input type="text" name="nav_label" value="<%= item.label %>" maxlength="40" placeholder="文章" /></label></div>
-        <div class="field"><label>链接<input type="text" name="nav_url" value="<%= item.url %>" maxlength="300" placeholder="/categories/文章/ 或 https://" /></label></div>
-        <button type="button" class="button button-small" data-remove-nav aria-label="删除这一项">删除</button>
-      </div>
-      <% }) %>
-    </div>
-    <button type="button" class="button button-small" id="add-nav-row">+ 添加导航项</button>
-    <p class="field-help">标签和链接需要同时填写；链接以 / 或 http(s):// 开头。空行会被忽略。</p>
-    <template id="nav-row-template">
-      <div class="nav-row">
-        <div class="field"><label>标签<input type="text" name="nav_label" value="" maxlength="40" placeholder="文章" /></label></div>
-        <div class="field"><label>链接<input type="text" name="nav_url" value="" maxlength="300" placeholder="/archives/" /></label></div>
-        <button type="button" class="button button-small" data-remove-nav aria-label="删除这一项">删除</button>
-      </div>
-    </template>
-  </section>
-
-  <section class="panel">
-    <h2 class="panel-title">音乐播放器</h2>
-    <div class="field">
-      <label for="s-music-playlist">自定义歌单</label>
-      <textarea id="s-music-playlist" name="music_playlist" rows="4" class="code-input" placeholder="轻音乐 | https://example.com/song.mp3 | https://example.com/cover.jpg"><%= settings.music_playlist || '' %></textarea>
-      <p class="field-help">每行一首：<code>歌名 | 音频地址 | 可选封面地址</code>；音频需为 https:// 或站内 / 路径。留空时使用内置环境音乐（浏览器实时合成，无需音频文件）。</p>
-    </div>
-  </section>
-
-  <section class="panel">
-    <h2 class="panel-title">评论</h2>
-    <div class="check-row"><label><input type="checkbox" name="comments_enabled" value="1" <%= settings.comments_enabled === '1' ? 'checked' : '' %> /> 允许访客评论</label></div>
-    <div class="field"><label for="s-comment-intro">评论说明</label><textarea id="s-comment-intro" name="comment_intro" rows="2" maxlength="300"><%= settings.comment_intro %></textarea></div>
-    <p class="field-help">评论提交后立即公开；如需外部实时提醒，可在服务器 .env 配置 COMMENT_NOTIFY_URL（可选 Webhook）。</p>
+    <p class="field-help">两个备案号可分别填写；留空的一项不在页脚显示。公安备案号会自动链接到公安部备案查询。页脚链接与统计展示在「页面与页脚」页签设置。</p>
   </section>
 
   <div class="sticky-actions">
-    <button type="submit" class="button-primary">保存设置</button>
+    <button type="submit" class="button-primary">保存基础信息</button>
     <span class="muted">修改会直接写入数据库并立即生效。</span>
   </div>
 </form>
